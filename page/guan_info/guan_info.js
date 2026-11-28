@@ -40,10 +40,14 @@ Page({
       return
     }
     const guanId = this.data.guanId
-    console.log('申请活动通知订阅', guanId, ids.length)
+    console.log('申请活动通知订阅', guanId, ids)
     wx.requestSubscribeMessage({
       tmplIds: ids,
+      fail(err) {
+        console.log('订阅申请失败', err)
+      },
       complete(res) {
+        console.log('订阅申请结束', res)
         const openid = wx.getStorageSync('openid')
         request.simplePostRequest(config.subscribeCBUrl, { openid, guanId, subscribeRes: res })
         if (done) done(res)
@@ -82,22 +86,17 @@ Page({
     this.setData({ placeImgHidden: true })
   },
 
-  /** 底部操作：需订阅的按钮先申请（须落在点击手势内），再绑手机、确认、执行。 */
+  /** 底部操作：一律先申请订阅（须落在点击手势内），再绑手机、确认、执行。 */
   operate: function (event) {
     if (this.data.viewer) return
     const btn = event.currentTarget.dataset.btn
     if (!btn) return
     const that = this
-    const afterSubscribe = function () {
+    this._requestSubscribe(function () {
       phoneGate.requireBound(that, function () {
         that._operateAfterPhone(btn)
       })
-    }
-    if (btn.askSubscribe || btn.asksubscribe) {
-      this._requestSubscribe(afterSubscribe)
-    } else {
-      afterSubscribe()
-    }
+    })
   },
 
   _operateAfterPhone: function (btn) {
