@@ -9,6 +9,9 @@ const RECORD_STATE_PROCESSING = 'processing'
 
 const RECORD_FORMAT = 'mp3'
 const RECORD_SAMPLE_RATE = 16000
+// 16k 采样率合法码率是 24000~96000；单声道更适合语音识别。
+const RECORD_ENCODE_BIT_RATE = 48000
+const RECORD_CHANNELS = 1
 const UPLOAD_TIMEOUT_MS = 60000
 
 Page({
@@ -142,7 +145,12 @@ Page({
       scope: 'scope.record',
       success() {
         console.log('麦克风已允许')
-        that._recorderManager.start({ format: RECORD_FORMAT, sampleRate: RECORD_SAMPLE_RATE })
+        that._recorderManager.start({
+          format: RECORD_FORMAT,
+          sampleRate: RECORD_SAMPLE_RATE,
+          numberOfChannels: RECORD_CHANNELS,
+          encodeBitRate: RECORD_ENCODE_BIT_RATE,
+        })
       },
       fail() {
         console.log('麦克风未允许')

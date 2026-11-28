@@ -22,12 +22,48 @@ page {
   padding-top: 24rpx;
 }
 
+.stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.board-body {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .transcript {
   flex-shrink: 0;
   margin: 0 28rpx 16rpx;
   padding: 22rpx 24rpx;
   background: rgba(255, 255, 255, 0.72);
   border-radius: 20rpx;
+}
+
+/* 解析中盖在条目上，不占文档流，避免把列表顶下去 */
+.parse-overlay {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 24rpx 28rpx;
+  box-sizing: border-box;
+  background: rgba(238, 248, 253, 0.55);
+}
+
+.parse-overlay .transcript {
+  width: 100%;
+  margin: 0;
 }
 
 .transcript-label {

@@ -10,12 +10,7 @@
   </view>
 
   <view class="stage">
-    <view class="transcript" wx:if="{{recordState === 'processing'}}">
-      <text class="transcript-label">正在解析</text>
-      <text class="transcript-body">{{voiceStatusText}}</text>
-    </view>
-
-    <view class="transcript" wx:if="{{recognizedText && recordState !== 'processing'}}">
+    <view class="transcript" wx:if="{{recognizedText}}">
       <text class="transcript-label">{{copy.transcriptLabel}}</text>
       <text class="transcript-body">{{recognizedText}}</text>
     </view>
@@ -26,6 +21,13 @@
         hide-head="{{true}}"
         empty-text="{{copy.emptyText}}"
       />
+    </view>
+
+    <view class="parse-overlay" wx:if="{{recordState === 'processing'}}">
+      <view class="transcript">
+        <text class="transcript-label">正在解析</text>
+        <text class="transcript-body">{{voiceStatusText}}</text>
+      </view>
     </view>
   </view>
 
