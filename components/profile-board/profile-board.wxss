@@ -70,27 +70,55 @@
   border-bottom: none;
 }
 
-.pair-value {
+.pair-value-clip {
   flex: 1;
   min-width: 0;
-  font-size: 28rpx;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+}
+
+.pair-value-clip--info {
+  justify-content: flex-end;
+  padding-right: 16rpx;
+}
+
+.pair-value-clip--need {
+  justify-content: flex-start;
+  padding-left: 16rpx;
+}
+
+.pair-value-text {
   font-weight: 600;
   line-height: 1.4;
   color: #1c2834;
   word-break: break-word;
 }
 
-.pair-value--info {
+.pair-value-text--info {
   text-align: right;
-  padding-right: 16rpx;
 }
 
-.pair-value--need {
+.pair-value-text--need {
   text-align: left;
-  padding-left: 16rpx;
 }
 
-.pair-value--missing {
+.pair-value-text--single {
+  flex-shrink: 0;
+  max-width: none;
+  white-space: nowrap;
+}
+
+.pair-value-text--wrap {
+  width: 100%;
+  max-width: 100%;
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pair-value-text--missing {
   font-weight: 400;
   color: #c5d3de;
 }

@@ -35,10 +35,12 @@ Page({
   _requestSubscribe: function (done) {
     const ids = this._templateIds()
     if (this.data.viewer || !ids.length) {
+      console.log('跳过订阅申请', this.data.viewer, ids.length)
       if (done) done()
       return
     }
     const guanId = this.data.guanId
+    console.log('申请活动通知订阅', guanId, ids.length)
     wx.requestSubscribeMessage({
       tmplIds: ids,
       complete(res) {
@@ -80,22 +82,29 @@ Page({
     this.setData({ placeImgHidden: true })
   },
 
-  /** 未绑定手机号时先绑定。需要确认的先确认。每个操作按钮确认后都申请一次订阅。 */
+  /** 底部操作：需订阅的按钮先申请（须落在点击手势内），再绑手机、确认、执行。 */
   operate: function (event) {
     if (this.data.viewer) return
     const btn = event.currentTarget.dataset.btn
     if (!btn) return
     const that = this
-    phoneGate.requireBound(this, function () {
-      that._operateAfterPhone(btn)
-    })
+    const afterSubscribe = function () {
+      phoneGate.requireBound(that, function () {
+        that._operateAfterPhone(btn)
+      })
+    }
+    if (btn.askSubscribe || btn.asksubscribe) {
+      this._requestSubscribe(afterSubscribe)
+    } else {
+      afterSubscribe()
+    }
   },
 
   _operateAfterPhone: function (btn) {
     const that = this
     const needConfirm = btn.needConfirm || btn.needconfirm
     if (!needConfirm) {
-      this._runOperate(btn)
+      this._doOperate(btn)
       return
     }
     wx.showModal({
@@ -105,20 +114,9 @@ Page({
       cancelText: '再想想',
       success(res) {
         if (res.confirm) {
-          that._runOperate(btn)
+          that._doOperate(btn)
         }
       }
-    })
-  },
-
-  _runOperate: function (btn) {
-    const that = this
-    if (!(btn.askSubscribe || btn.asksubscribe)) {
-      this._doOperate(btn)
-      return
-    }
-    this._requestSubscribe(function () {
-      that._doOperate(btn)
     })
   },
 

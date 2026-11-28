@@ -300,7 +300,10 @@ Page({
           console.log('语音识别完成', (payload.text || '').length)
           that._applyPayload(payload, true)
           if (data.code > enumerate.GUAN_SUCCESS_WITH_NOTI_MIN_CODE) {
-            that._showNotice(that.data.copy.profileConflictTitle, data.errMsg)
+            that._showNotice(
+              (that.data.copy && that.data.copy.voiceRejectTitle) || '',
+              data.errMsg || ''
+            )
             return
           }
           if (!payload.text) {
