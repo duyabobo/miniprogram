@@ -1,18 +1,38 @@
 const meetLabel = require('./meet_label')
 
 const HEART_KIND_EMPTY = 'empty'
+const HEART_KIND_MATCH = 'match'
 const HEART_KIND_SINGLE = 'single'
 const HEART_KIND_DOUBLE = 'double'
 const HEART_KIND_HALF = 'half'
 const HEART_KIND_SOLID = 'solid'
 const HEART_KIND_BROKEN = 'broken'
 
-const PERMANENT_HEART_KINDS = {
-  broken: true,
-  solid: true,
-  half: true,
-  double: true,
-}
+// 实心 > 半实心 > 双心 > 心碎 > 单心 > 匹配 > 空闲；同级再按距离、开始时间
+const HEART_SORT_PRIORITY = [
+  HEART_KIND_SOLID,
+  HEART_KIND_HALF,
+  HEART_KIND_DOUBLE,
+  HEART_KIND_BROKEN,
+  HEART_KIND_SINGLE,
+  HEART_KIND_MATCH,
+  HEART_KIND_EMPTY,
+]
+const HEART_SORT_ORDER = {}
+HEART_SORT_PRIORITY.forEach(function (kind, index) {
+  HEART_SORT_ORDER[kind] = index
+})
+
+const PERMANENT_HEART_KINDS = {}
+PERMANENT_HEART_KINDS[HEART_KIND_BROKEN] = true
+PERMANENT_HEART_KINDS[HEART_KIND_SOLID] = true
+PERMANENT_HEART_KINDS[HEART_KIND_HALF] = true
+PERMANENT_HEART_KINDS[HEART_KIND_DOUBLE] = true
+
+const TRANSIENT_HEART_KINDS = {}
+TRANSIENT_HEART_KINDS[HEART_KIND_EMPTY] = true
+TRANSIENT_HEART_KINDS[HEART_KIND_MATCH] = true
+TRANSIENT_HEART_KINDS[HEART_KIND_SINGLE] = true
 
 const DISTANCE_BUCKET_KM = 10
 const MAX_LIST_DISTANCE_KM = 100
@@ -48,7 +68,7 @@ function heartKindOf(progressStatus, hasMatch) {
   if (progressStatus === 3) return HEART_KIND_HALF
   if (progressStatus === 2) return HEART_KIND_DOUBLE
   if (progressStatus === 1) return HEART_KIND_SINGLE
-  if (progressStatus === 0) return hasMatch ? HEART_KIND_SINGLE : HEART_KIND_EMPTY
+  if (progressStatus === 0) return hasMatch ? HEART_KIND_MATCH : HEART_KIND_EMPTY
   return HEART_KIND_EMPTY
 }
 
@@ -62,15 +82,17 @@ function shouldShowItem(heartKind, distanceKm, minutesUntil) {
   if (distanceKm === null || distanceKm > MAX_LIST_DISTANCE_KM) return false
   if (minutesUntil === null || minutesUntil < 0) return false
   if (minutesUntil > meetLabel.LIST_WINDOW_MINUTES) return false
-  if (heartKind === HEART_KIND_EMPTY || heartKind === HEART_KIND_SINGLE) {
+  if (TRANSIENT_HEART_KINDS[heartKind]) {
     return minutesUntil >= minLeadMinutesForTransient(distanceKm)
   }
   return false
 }
 
-function sortKey(distanceKm, meetDate, now) {
+function sortKey(heartKind, distanceKm, meetDate, now) {
+  const heartOrder = HEART_SORT_ORDER[heartKind]
   const minutesUntil = meetDate ? (meetDate - now) / 60000 : MISSING_SORT_ORDER
   return [
+    heartOrder === undefined ? MISSING_SORT_ORDER : heartOrder,
     distanceKm === null ? MISSING_SORT_ORDER : distanceKm,
     minutesUntil,
   ]
@@ -85,7 +107,7 @@ function compareSortKey(a, b) {
 
 function shouldIncludeForMatch(item, heartKind) {
   if (heartKind === HEART_KIND_EMPTY) return true
-  if (heartKind === HEART_KIND_SINGLE) return !!item.matched || !!item.hasMatch
+  if (heartKind === HEART_KIND_MATCH) return !!item.matched || !!item.hasMatch
   return true
 }
 
@@ -101,7 +123,7 @@ function filterAndSortList(list, now, userLocation, parseMeetDate) {
     if (!shouldShowItem(heartKind, km, minutesUntil)) return
     ranked.push({
       item: item,
-      key: sortKey(km, meetDate, current),
+      key: sortKey(heartKind, km, meetDate, current),
     })
   })
   ranked.sort(function (a, b) { return compareSortKey(a.key, b.key) })
@@ -120,11 +142,13 @@ function filterAndSortList(list, now, userLocation, parseMeetDate) {
 
 module.exports = {
   HEART_KIND_EMPTY,
+  HEART_KIND_MATCH,
   HEART_KIND_SINGLE,
   HEART_KIND_DOUBLE,
   HEART_KIND_HALF,
   HEART_KIND_SOLID,
   HEART_KIND_BROKEN,
+  HEART_SORT_ORDER,
   distanceKm,
   distanceBucket,
   sortKey,

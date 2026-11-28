@@ -112,6 +112,12 @@ page {
   animation: mic-pulse 1s infinite;
 }
 
+.mic-btn--cancel {
+  animation: none;
+  background: linear-gradient(135deg, #f07167 0%, #e85d54 100%);
+  box-shadow: 0 10rpx 28rpx rgba(232, 93, 84, 0.4);
+}
+
 .mic-btn--processing,
 .mic-btn--blocked {
   opacity: 0.45;

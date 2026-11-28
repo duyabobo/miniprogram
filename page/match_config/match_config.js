@@ -2,6 +2,7 @@ const config = require('../../config.js')
 const enumerate = require("../../util/enumerate");
 const request = require("../../util/request");
 const phoneGate = require("../../util/phone_gate");
+const voiceGesture = require("../../util/voice_gesture");
 
 const RECORD_STATE_IDLE = 'idle'
 const RECORD_STATE_RECORDING = 'recording'
@@ -20,6 +21,7 @@ Page({
     copy: {},
     rows: [],
     recordState: RECORD_STATE_IDLE,
+    recordCancel: false,
     voiceStatusText: '',
     showPrivacy: false,
     voiceEnabled: true,
@@ -29,6 +31,11 @@ Page({
   },
 
   _recorderManager: null,
+  _fingerDown: false,
+  _touchStartY: 0,
+  _recordStartedAt: 0,
+  _discardOnStop: false,
+  _pendingStop: false,
 
   onLoad: function () {
     this._recorderManager = wx.getRecorderManager()
@@ -49,12 +56,28 @@ Page({
     })
   },
 
-  _setRecordState: function (state) {
+  _voiceStatusText: function (state, cancel) {
     const voiceStatus = (this.data.copy && this.data.copy.voiceStatus) || {}
+    if (state === RECORD_STATE_RECORDING && cancel) {
+      return voiceStatus.recordingCancel || ''
+    }
+    return voiceStatus[state] || ''
+  },
+
+  _setRecordState: function (state) {
     console.log('语音状态', state)
     this.setData({
       recordState: state,
-      voiceStatusText: voiceStatus[state] || '',
+      recordCancel: false,
+      voiceStatusText: this._voiceStatusText(state, false),
+    })
+  },
+
+  _setRecordCancel: function (cancel) {
+    if (this.data.recordCancel === cancel) return
+    this.setData({
+      recordCancel: cancel,
+      voiceStatusText: this._voiceStatusText(RECORD_STATE_RECORDING, cancel),
     })
   },
 
@@ -68,6 +91,7 @@ Page({
       rows: payload.rows || [],
       voiceEnabled: voiceEnabled,
       voiceBlockText: voiceBlockText,
+      recordCancel: false,
     }
     if (typeof payload.phoneBound !== 'undefined') {
       next.phoneBound = !!payload.phoneBound
@@ -101,38 +125,113 @@ Page({
 
     rm.onStart(() => {
       console.log('录音开始')
+      if (!that._fingerDown || that._pendingStop) {
+        console.log('手指已松开，丢弃本次录音')
+        that._pendingStop = false
+        that._discardOnStop = true
+        that._recorderManager.stop()
+        return
+      }
+      that._recordStartedAt = Date.now()
       that._setRecordState(RECORD_STATE_RECORDING)
     })
 
     rm.onError((err) => {
       console.log('录音失败', err)
+      that._discardOnStop = false
+      that._pendingStop = false
       wx.showToast({ title: '录音失败，请重试', icon: 'none' })
       that._setRecordState(RECORD_STATE_IDLE)
     })
 
     rm.onStop((res) => {
       console.log('录音结束', res.tempFilePath)
+      if (that._discardOnStop) {
+        that._discardOnStop = false
+        that._setRecordState(RECORD_STATE_IDLE)
+        return
+      }
       that._setRecordState(RECORD_STATE_PROCESSING)
       that._uploadAndRecognize(res.tempFilePath)
     })
   },
 
-  onVoiceBtnTap: function () {
+  onVoiceTouchStart: function (e) {
     if (this.data.voiceEnabled === false) {
       this._showNotice(this.data.copy.voiceBlockTitle, this.data.voiceBlockText)
       return
     }
     const state = this.data.recordState
-    if (state === RECORD_STATE_IDLE) {
-      const that = this
-      phoneGate.requireBound(this, function () {
-        that._startRecord()
-      })
+    if (state === RECORD_STATE_PROCESSING || state === RECORD_STATE_RECORDING) {
       return
     }
-    if (state === RECORD_STATE_RECORDING) {
-      this._stopRecord()
+    const touch = (e.touches && e.touches[0]) || {}
+    this._fingerDown = true
+    this._pendingStop = false
+    this._discardOnStop = false
+    this._touchStartY = touch.clientY || 0
+    this._recordStartedAt = 0
+
+    const that = this
+    phoneGate.requireBound(this, function () {
+      if (!that._fingerDown) return
+      that._startRecord()
+    })
+  },
+
+  onVoiceTouchMove: function (e) {
+    if (!this._fingerDown || this.data.recordState !== RECORD_STATE_RECORDING) {
+      return
     }
+    const touch = (e.touches && e.touches[0]) || {}
+    this._setRecordCancel(voiceGesture.shouldCancelBySlide(
+      this._touchStartY,
+      touch.clientY || 0
+    ))
+  },
+
+  onVoiceTouchEnd: function () {
+    this._finishVoiceGesture(false)
+  },
+
+  onVoiceTouchCancel: function () {
+    this._finishVoiceGesture(true)
+  },
+
+  _finishVoiceGesture: function (forceCancel) {
+    const heldMs = Date.now() - (this._recordStartedAt || 0)
+    const action = voiceGesture.resolveReleaseAction({
+      fingerWasDown: this._fingerDown,
+      recording: this.data.recordState === RECORD_STATE_RECORDING,
+      willCancel: forceCancel || this.data.recordCancel,
+      heldMs: heldMs,
+    })
+    if (action === voiceGesture.ACTION_IGNORE) return
+    this._fingerDown = false
+
+    if (action === voiceGesture.ACTION_PENDING_STOP) {
+      this._pendingStop = true
+      return
+    }
+    if (action === voiceGesture.ACTION_CANCEL) {
+      console.log('取消录音')
+      this._discardOnStop = true
+      this._stopRecord()
+      return
+    }
+    if (action === voiceGesture.ACTION_TOO_SHORT) {
+      console.log('录音过短', heldMs)
+      this._discardOnStop = true
+      this._stopRecord()
+      const tooShort = ((this.data.copy && this.data.copy.voiceStatus) || {}).tooShort
+      wx.showToast({ title: tooShort || '说话时间太短', icon: 'none' })
+      return
+    }
+    if (action === voiceGesture.ACTION_SEND) {
+      this._stopRecord()
+      return
+    }
+    console.log('未知松手动作', action)
   },
 
   _startRecord: function () {
@@ -140,6 +239,10 @@ Page({
     wx.authorize({
       scope: 'scope.record',
       success() {
+        if (!that._fingerDown) {
+          console.log('授权后手指已松开，不开始录音')
+          return
+        }
         console.log('麦克风已允许')
         that._recorderManager.start({
           format: RECORD_FORMAT,
@@ -149,6 +252,7 @@ Page({
         })
       },
       fail() {
+        that._fingerDown = false
         console.log('麦克风未允许')
         const copy = that.data.copy || {}
         wx.showModal({
@@ -236,7 +340,9 @@ Page({
   holdSheet: function () {},
 
   onUnload: function () {
+    this._fingerDown = false
     if (this.data.recordState === RECORD_STATE_RECORDING) {
+      this._discardOnStop = true
       this._recorderManager.stop()
     }
   },

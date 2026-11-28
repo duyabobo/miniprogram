@@ -8,7 +8,11 @@
     class="list-container"
     scroll-y="true"
     enable-flex="true"
+    refresher-enabled="true"
+    refresher-threshold="{{listRefreshThreshold}}"
+    refresher-triggered="{{listRefreshing}}"
     lower-threshold="{{listLowerThreshold}}"
+    bindrefresherrefresh="onListRefresh"
     bindscrolltolower="onListReachBottom"
   >
     <view
@@ -27,7 +31,7 @@
       </view>
 
       <block wx:if="{{copy.showHeart !== false}}">
-        <view wx:if="{{item.heartKind === 'single'}}" class="progress-mark">
+        <view wx:if="{{item.heartKind === 'single' || item.heartKind === 'match'}}" class="progress-mark">
           <image class="heart-mark" src="../../resources/icons/heart-single.svg" mode="aspectFit" />
         </view>
         <view wx:elif="{{item.heartKind === 'double'}}" class="progress-mark">

@@ -29,13 +29,15 @@
   <view class="voice-dock">
     <text class="voice-status" wx:if="{{voiceStatusText}}">{{voiceStatusText}}</text>
     <view
-      class="mic-btn mic-btn--{{recordState}}"
+      class="mic-btn mic-btn--{{recordState}} {{recordCancel ? 'mic-btn--cancel' : ''}}"
       hover-class="mic-btn--pressed"
       hover-stay-time="80"
-      bindtap="onVoiceBtnTap"
+      catchtouchstart="onVoiceTouchStart"
+      catchtouchmove="onVoiceTouchMove"
+      catchtouchend="onVoiceTouchEnd"
+      catchtouchcancel="onVoiceTouchCancel"
     >
-      <image wx:if="{{recordState === 'recording'}}" class="mic-icon" src="../../resources/icons/stop.svg" mode="aspectFit" />
-      <image wx:else class="mic-icon" src="../../resources/icons/mic.svg" mode="aspectFit" />
+      <image class="mic-icon" src="../../resources/icons/mic.svg" mode="aspectFit" />
     </view>
     <text class="privacy-link" bindtap="openPrivacy">{{copy.privacyEntry}}</text>
   </view>

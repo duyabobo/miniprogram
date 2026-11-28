@@ -3,10 +3,12 @@ const request = require("../../util/request");
 const wxInteractive = require("../../util/wx_interactive");
 const pageUrl = require("../../util/page_url");
 const guanguanPreview = require("../../util/mock_guanguan");
+const listFill = require("../../util/list_fill");
 const navBar = require("../../util/nav_bar");
 const wxLogin = require("../../util/wx_login");
 
 const LIST_SCROLL_LOWER_THRESHOLD_PX = 120
+const LIST_REFRESH_THRESHOLD_PX = 80
 
 let app = getApp();
 
@@ -22,7 +24,9 @@ Page({
     hasMore: false,
     loadingMore: false,
     showNoMore: false,
+    listRefreshing: false,
     listLowerThreshold: LIST_SCROLL_LOWER_THRESHOLD_PX,
+    listRefreshThreshold: LIST_REFRESH_THRESHOLD_PX,
   },
 
   _listForView: function (rawList, loginHint) {
@@ -51,6 +55,7 @@ Page({
       guanguanList: append ? (this.data.guanguanList || []).concat(pageList) : pageList,
       hasMore: !!data.hasMore,
       loadingMore: false,
+      listRefreshing: false,
       showNoMore: !data.hasMore && !loginOnly && (append || rawPage.length > 0),
     }
     if (data.copy) {
@@ -60,12 +65,44 @@ Page({
       wx.setStorageSync('phoneBound', !!data.phoneBound)
     }
     const that = this
-    this.setData(next, function () { that._openPending() })
+    const canFillMore = listFill.shouldContinueAutoFill(!!data.hasMore, addRaw.length)
+    this.setData(next, function () {
+      that._openPending()
+      if (canFillMore) that._fillListIfNeeded()
+    })
   },
 
+  /** 请求收尾：清掉加载中 / 下拉刷新态。 */
   onGuanguanLoadMoreDone: function () {
     this._loadingMore = false
-    this.setData({ loadingMore: false })
+    if (!this.data.loadingMore && !this.data.listRefreshing) return
+    this.setData({ loadingMore: false, listRefreshing: false })
+  },
+
+  /** 内容还撑不满一屏时，触底事件不会来，主动续载下一页。 */
+  _fillListIfNeeded: function () {
+    if (!this.data.hasMore || this._loadingMore || this.data.listRefreshing) return
+    const that = this
+    wx.createSelectorQuery().in(this)
+      .select('.list-container')
+      .boundingClientRect()
+      .select('.list-container')
+      .scrollOffset()
+      .exec(function (res) {
+        const rect = res && res[0]
+        const scroll = res && res[1]
+        if (!rect || !scroll) return
+        if (listFill.contentNeedsMore(
+          scroll.scrollHeight, rect.height, LIST_SCROLL_LOWER_THRESHOLD_PX,
+        )) {
+          that.loadList({ append: true })
+        }
+      })
+  },
+
+  _nextListFetchId: function () {
+    this._listFetchId = (this._listFetchId || 0) + 1
+    return this._listFetchId
   },
 
   guideLogin: function (afterLogin) {
@@ -172,18 +209,22 @@ Page({
     this._serverCount = 0
     this._rawList = []
     this._listStamp = (this._listStamp || 0) + 1
-    this.setData({ hasMore: false, loadingMore: false, showNoMore: false })
+    this.setData({
+      hasMore: false,
+      loadingMore: false,
+      showNoMore: false,
+      listRefreshing: !!(options && options.refreshing),
+    })
     this._fetchList(false)
   },
 
   _fetchList: function (append) {
     const that = this
     const stamp = this._listStamp
+    const fetchId = this._nextListFetchId()
     const send = function () {
-      if (stamp !== that._listStamp) {
-        if (append) that.onGuanguanLoadMoreDone()
-        return
-      }
+      // 已被更新的请求直接丢弃，不要清掉当前正在飞的加载态
+      if (stamp !== that._listStamp || fetchId !== that._listFetchId) return
       const requestData = {
         offset: append ? (that._serverCount || 0) : 0,
       }
@@ -197,7 +238,7 @@ Page({
           guanguanList: that._listForView(that.latestPayload.guanguanList, hint),
         })
       }
-      request.getGuanguanRequest(that, requestData, stamp, append)
+      request.getGuanguanRequest(that, requestData, stamp, append, fetchId)
     }
     if (append && that.userLocation) {
       send()
@@ -216,6 +257,10 @@ Page({
 
   onListReachBottom: function () {
     this.loadList({ append: true })
+  },
+
+  onListRefresh: function () {
+    this.loadList({ refreshing: true })
   },
 
   onShow: function () {

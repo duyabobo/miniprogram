@@ -191,12 +191,13 @@ function bindPhoneRequest(phone, code, done) {
   })
 }
 
-function getGuanguanRequest(that, requestData, stamp, append) {
+function getGuanguanRequest(that, requestData, stamp, append, fetchId) {
   myRequest({
     url: config.guanguanUrl,
     data: requestData,
     success(res) {
       if (stamp !== that._listStamp) return
+      if (fetchId != null && fetchId !== that._listFetchId) return
       if (requestIsSuccess(res)) {
         // 首页自己决定用接口列表还是预览数据
         if (typeof that.applyGuanguanData === 'function') {
@@ -207,10 +208,11 @@ function getGuanguanRequest(that, requestData, stamp, append) {
       }
     },
     complete() {
+      if (typeof that.onGuanguanLoadMoreDone !== 'function') return
+      // 仅收尾本次请求；已被更新的刷新/续载请求不要误清状态
       if (stamp !== that._listStamp) return
-      if (append && typeof that.onGuanguanLoadMoreDone === 'function') {
-        that.onGuanguanLoadMoreDone()
-      }
+      if (fetchId != null && fetchId !== that._listFetchId) return
+      that.onGuanguanLoadMoreDone()
     }
   })
 }

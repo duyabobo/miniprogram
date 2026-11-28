@@ -42,9 +42,13 @@ page {
 }
 
 .list-container {
+  /* flex 子项默认 min-height:auto 会被内容撑开，scroll-view 无法内部滚动、触底不触发 */
   flex: 1;
+  height: 0;
+  min-height: 0;
   overflow: hidden;
   padding-top: 12rpx;
+  box-sizing: border-box;
   position: relative;
   z-index: 1;
   background: transparent;
@@ -156,6 +160,7 @@ page {
 }
 
 .bottom-bar {
+  flex-shrink: 0;
   padding: 16rpx 32rpx;
   padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
   background: transparent;
