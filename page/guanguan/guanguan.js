@@ -9,6 +9,7 @@ const wxLogin = require("../../util/wx_login");
 
 const LIST_SCROLL_LOWER_THRESHOLD_PX = 120
 const LIST_REFRESH_THRESHOLD_PX = 80
+const LIST_REFRESHER_STYLE = 'black'
 
 let app = getApp();
 
@@ -27,6 +28,7 @@ Page({
     listRefreshing: false,
     listLowerThreshold: LIST_SCROLL_LOWER_THRESHOLD_PX,
     listRefreshThreshold: LIST_REFRESH_THRESHOLD_PX,
+    listRefresherStyle: LIST_REFRESHER_STYLE,
   },
 
   _listForView: function (rawList, loginHint) {
@@ -199,12 +201,13 @@ Page({
   loadList: function (options) {
     const append = !!(options && options.append)
     if (append) {
-      if (!this.data.hasMore || this._loadingMore) return
+      if (!this.data.hasMore || this._loadingMore || this.data.listRefreshing) return
       this._loadingMore = true
       this.setData({ loadingMore: true })
       this._fetchList(true)
       return
     }
+    const refreshing = !!(options && options.refreshing)
     this._loadingMore = false
     this._serverCount = 0
     this._rawList = []
@@ -213,7 +216,7 @@ Page({
       hasMore: false,
       loadingMore: false,
       showNoMore: false,
-      listRefreshing: !!(options && options.refreshing),
+      listRefreshing: refreshing,
     })
     this._fetchList(false)
   },
@@ -260,6 +263,8 @@ Page({
   },
 
   onListRefresh: function () {
+    // loadList 里会把 refresher-triggered 置 true；重复进入会打断当前刷新
+    if (this.data.listRefreshing) return
     this.loadList({ refreshing: true })
   },
 

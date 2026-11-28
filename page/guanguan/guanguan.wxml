@@ -6,9 +6,11 @@
   </view>
   <scroll-view
     class="list-container"
-    scroll-y="true"
-    enable-flex="true"
-    refresher-enabled="true"
+    scroll-y="{{true}}"
+    enhanced="{{true}}"
+    bounces="{{true}}"
+    refresher-enabled="{{true}}"
+    refresher-default-style="{{listRefresherStyle}}"
     refresher-threshold="{{listRefreshThreshold}}"
     refresher-triggered="{{listRefreshing}}"
     lower-threshold="{{listLowerThreshold}}"
