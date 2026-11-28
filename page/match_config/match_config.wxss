@@ -37,14 +37,6 @@ page {
   overflow: hidden;
 }
 
-.transcript {
-  flex-shrink: 0;
-  margin: 0 28rpx 16rpx;
-  padding: 22rpx 24rpx;
-  background: rgba(255, 255, 255, 0.72);
-  border-radius: 20rpx;
-}
-
 /* 解析中盖在条目上，不占文档流，避免把列表顶下去 */
 .parse-overlay {
   position: absolute;
@@ -61,12 +53,14 @@ page {
   background: rgba(238, 248, 253, 0.55);
 }
 
-.parse-overlay .transcript {
+.parse-dialog {
   width: 100%;
-  margin: 0;
+  padding: 22rpx 24rpx;
+  background: rgba(255, 255, 255, 0.92);
+  border-radius: 20rpx;
 }
 
-.transcript-label {
+.parse-dialog__label {
   display: block;
   margin-bottom: 8rpx;
   font-size: 22rpx;
@@ -74,7 +68,7 @@ page {
   color: #2a96d8;
 }
 
-.transcript-body {
+.parse-dialog__body {
   display: block;
   font-size: 28rpx;
   line-height: 1.6;

@@ -21,7 +21,6 @@ Page({
     rows: [],
     recordState: RECORD_STATE_IDLE,
     voiceStatusText: '',
-    recognizedText: '',
     showPrivacy: false,
     voiceEnabled: true,
     voiceBlockText: '',
@@ -69,9 +68,6 @@ Page({
       rows: payload.rows || [],
       voiceEnabled: voiceEnabled,
       voiceBlockText: voiceBlockText,
-    }
-    if (typeof payload.text === 'string') {
-      next.recognizedText = payload.text
     }
     if (typeof payload.phoneBound !== 'undefined') {
       next.phoneBound = !!payload.phoneBound

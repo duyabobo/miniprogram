@@ -10,11 +10,6 @@
   </view>
 
   <view class="stage">
-    <view class="transcript" wx:if="{{recognizedText}}">
-      <text class="transcript-label">{{copy.transcriptLabel}}</text>
-      <text class="transcript-body">{{recognizedText}}</text>
-    </view>
-
     <view class="board-body">
       <profile-board
         rows="{{rows}}"
@@ -24,9 +19,9 @@
     </view>
 
     <view class="parse-overlay" wx:if="{{recordState === 'processing'}}">
-      <view class="transcript">
-        <text class="transcript-label">正在解析</text>
-        <text class="transcript-body">{{voiceStatusText}}</text>
+      <view class="parse-dialog">
+        <text class="parse-dialog__label">正在解析</text>
+        <text class="parse-dialog__body">{{voiceStatusText}}</text>
       </view>
     </view>
   </view>
