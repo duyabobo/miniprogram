@@ -1,10 +1,13 @@
 <view class="page-wrap">
   <page-nav title="{{copy.pageTitle}}" />
 
-  <view class="place-card">
+  <view class="place-card" hover-class="place-card--pressed" hover-stay-time="80" bindtap="onOpenMap">
     <image wx:if="{{activity.img && !placeImgHidden}}" class="place-img" src="{{activity.img}}" mode="aspectFill" binderror="onPlaceImgError" />
     <view class="place-body">
-      <text class="place-name">{{activity.address}}</text>
+      <view class="place-name-row">
+        <image class="loc-icon" src="../../resources/icons/location.svg" mode="aspectFit" />
+        <text class="place-name">{{activity.address}}</text>
+      </view>
       <text class="place-time">{{activity.time}}</text>
     </view>
   </view>

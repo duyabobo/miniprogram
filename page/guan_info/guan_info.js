@@ -3,6 +3,7 @@ const enumerate = require("../../util/enumerate");
 const request = require("../../util/request");
 const pageUrl = require("../../util/page_url")
 const phoneGate = require("../../util/phone_gate")
+const mapNav = require("../../util/map_nav")
 
 let app = getApp();
 
@@ -84,6 +85,10 @@ Page({
   onPlaceImgError: function () {
     console.log('地点图片加载失败')
     this.setData({ placeImgHidden: true })
+  },
+
+  onOpenMap: function () {
+    mapNav.navigateToMapPage(config.MAP_PAGE, this.data.activity)
   },
 
   /** 底部操作：一律先申请订阅（须落在点击手势内），再绑手机、确认、执行。 */

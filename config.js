@@ -27,6 +27,7 @@ const meetResultUrl = '/meet_result'
 const GUANGUAN_PAGE = '/page/guanguan/guanguan'
 const GUANINFO_PAGE = '/page/guan_info/guan_info'
 const MATCH_CONFIG_PAGE = '/page/match_config/match_config'
+const MAP_PAGE = '/page/map/map'
 
 // 订阅消息模板 ID
 const SUBSCRIBE_OFFLINE_NOTI_TID = '0LeRGd69AHugmAOYDLHxut1DBZhpkZUdZb5f57DeD3g'
@@ -45,5 +46,6 @@ module.exports = {
     GUANGUAN_PAGE,
     GUANINFO_PAGE,
     MATCH_CONFIG_PAGE,
+    MAP_PAGE,
     SUBSCRIBE_OFFLINE_NOTI_TID
 }

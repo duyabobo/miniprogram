@@ -2,7 +2,8 @@
   "pages": [
     "page/guanguan/guanguan",
     "page/guan_info/guan_info",
-    "page/match_config/match_config"
+    "page/match_config/match_config",
+    "page/map/map"
   ],
   "window": {
     "navigationBarTextStyle": "black",
@@ -21,7 +22,7 @@
   "debug": false,
   "permission": {
     "scope.userLocation": {
-      "desc": "你的位置信息将用于计算与地点的距离"
+      "desc": "你的位置信息将用于计算与地点的距离，以及导航到活动地点"
     },
     "scope.record": {
       "desc": "语音输入时需要使用麦克风"
