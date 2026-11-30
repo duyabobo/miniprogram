@@ -56,6 +56,7 @@ Component({
 
   data: {
     displayRows: [],
+    fitted: false,
   },
 
   observers: {
@@ -75,14 +76,13 @@ Component({
       const list = headOnly ? [] : (rows || []).map(function (row) {
         return Object.assign({}, row, emptyFit())
       })
-      this._fitted = false
-      this.setData({ displayRows: list }, () => {
+      this.setData({ displayRows: list, fitted: false }, () => {
         this._measureFit()
       })
     },
 
     _measureFit: function () {
-      if (this.data.headOnly || !this.data.displayRows.length || this._fitted) return
+      if (this.data.headOnly || !this.data.displayRows.length || this.data.fitted) return
       const query = this.createSelectorQuery()
       query.selectAll('.pair-value-clip').boundingClientRect()
       query.selectAll('.pair-value-text').boundingClientRect()
@@ -120,9 +120,10 @@ Component({
           changed = true
         }
       }
-      this._fitted = true
       if (changed) {
-        this.setData({ displayRows: next })
+        this.setData({ displayRows: next, fitted: true })
+      } else {
+        this.setData({ fitted: true })
       }
     },
   },

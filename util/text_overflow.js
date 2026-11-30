@@ -31,7 +31,8 @@ function resolveHeightLimit(clipHeight, lineHeightPx, maxLinesCap, minScale) {
 
 /**
  * 按单行测得的内容宽与裁剪区，决定展示行数与字号缩放。
- * 宽度：一行够 → 一行；不够则在高度允许的行数内折行；仍不够 → 缩字号。
+ * 宽度：一行够 → 一行；不够先缩字号仍一行；缩到下限仍一行放不下 → 再折行并继续缩；
+ * 仍不够由样式省略尾部，保留开头。
  * 高度：行高装不下两行 → 强制一行；连一行都矮 → 再压字号。
  */
 function fitValueLayout(contentWidth, clipWidth, options) {
@@ -55,13 +56,18 @@ function fitValueLayout(contentWidth, clipWidth, options) {
   let lines = 1
   let widthScale = 1
   if (contentWidth > clipWidth) {
-    lines = maxLines
-    if (contentWidth > clipWidth * maxLines) {
+    const singleScale = clipWidth / contentWidth
+    if (singleScale >= minScale) {
+      widthScale = singleScale
+    } else if (maxLines > 1) {
+      lines = maxLines
       widthScale = (clipWidth * maxLines) / contentWidth
+    } else {
+      widthScale = singleScale
     }
   }
 
-  const scale = Math.max(minScale, Math.min(heightLimit.scale, widthScale))
+  const scale = Math.max(minScale, Math.min(heightLimit.scale, widthScale, 1))
   return {
     lines: lines,
     scale: scale,

@@ -103,10 +103,19 @@
   text-align: left;
 }
 
+/* 测量阶段不限制宽度，才能量到真实内容宽。 */
 .pair-value-text--single {
   flex-shrink: 0;
   max-width: none;
   white-space: nowrap;
+}
+
+/* 量完后：单行超出则保留开头并省略尾部。信息侧原先 flex-end 会裁掉开头。 */
+.pair-card--fitted .pair-value-text--single {
+  flex-shrink: 1;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pair-value-text--wrap {
@@ -116,6 +125,7 @@
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .pair-value-text--missing {

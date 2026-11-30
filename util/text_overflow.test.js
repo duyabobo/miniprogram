@@ -10,9 +10,20 @@ const MIN_SCALE = MIN_FONT_RPX / BASE_FONT_RPX
 
 assert.deepStrictEqual(fitValueLayout(80, 100), { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX })
 assert.deepStrictEqual(fitValueLayout(100, 100), { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX })
+
+// 略超一行：先缩字号，仍保持一行
+const mild = fitValueLayout(120, 100)
+assert.deepStrictEqual(mild, {
+  lines: 1,
+  scale: 100 / 120,
+  fontRpx: Math.round(BASE_FONT_RPX * (100 / 120)),
+})
+
+// 单行缩到下限仍放不下：改两行；两行宽度够则不必再缩
 assert.deepStrictEqual(fitValueLayout(160, 100), { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX })
 assert.deepStrictEqual(fitValueLayout(200, 100), { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX })
 
+// 两行也偏紧：继续缩到下限，后续靠省略号
 const tight = fitValueLayout(300, 100)
 assert.strictEqual(tight.lines, MAX_LINES)
 assert.strictEqual(tight.scale, MIN_SCALE)
@@ -43,13 +54,13 @@ assert.deepStrictEqual(
   { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX },
 )
 
-// 高度够两行：宽文案仍可两行
+// 高度够两行：单行触底后改两行
 assert.deepStrictEqual(
   fitValueLayout(160, 100, { clipHeight: 40, lineHeightPx: 20 }),
   { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX },
 )
 
-// 高度只够一行：宽文案改单行并按宽度缩字号（未触底）
+// 高度只够一行：只能单行缩字号（未触底）
 const shortRow = fitValueLayout(120, 100, { clipHeight: 20, lineHeightPx: 20 })
 assert.deepStrictEqual(shortRow, {
   lines: 1,
@@ -57,7 +68,7 @@ assert.deepStrictEqual(shortRow, {
   fontRpx: Math.round(BASE_FONT_RPX * (100 / 120)),
 })
 
-// 高度只够一行且极宽：触达字号下限
+// 高度只够一行且极宽：触达字号下限，靠省略号
 const shortRowFloor = fitValueLayout(160, 100, { clipHeight: 20, lineHeightPx: 20 })
 assert.deepStrictEqual(shortRowFloor, {
   lines: 1,
