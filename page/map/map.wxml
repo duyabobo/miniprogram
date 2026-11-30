@@ -1,0 +1,29 @@
+<view class="page-wrap">
+  <page-nav title="{{placeFallbackName}}" />
+
+  <map
+    wx:if="{{ready}}"
+    id="activityMap"
+    class="map"
+    latitude="{{latitude}}"
+    longitude="{{longitude}}"
+    scale="{{scale}}"
+    markers="{{markers}}"
+    show-location="{{true}}"
+    enable-scroll="{{true}}"
+    enable-zoom="{{true}}"
+  />
+
+  <view class="bottom-panel">
+    <view class="place-row">
+      <image class="loc-icon" src="../../resources/icons/location.svg" mode="aspectFit" />
+      <text class="place-name">{{address || placeFallbackName}}</text>
+    </view>
+    <button
+      class="nav-btn"
+      hover-class="nav-btn--pressed"
+      hover-stay-time="80"
+      bindtap="onNavigate"
+    >导航前往</button>
+  </view>
+</view>
