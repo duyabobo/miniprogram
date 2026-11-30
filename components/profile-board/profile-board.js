@@ -1,7 +1,12 @@
 const textOverflow = require('../../util/text_overflow')
+const {
+  SIDE_INFO,
+  SIDE_NEED,
+  pickDetail,
+  closedDetailState,
+  openDetailState,
+} = require('../../util/profile_detail')
 
-const SIDE_INFO = 'info'
-const SIDE_NEED = 'need'
 const MEASURE_RETRY_MS = 50
 
 function emptyFit() {
@@ -57,6 +62,12 @@ Component({
   data: {
     displayRows: [],
     fitted: false,
+    rowMinHeightRpx: textOverflow.ROW_MIN_HEIGHT_RPX,
+    sideInfo: SIDE_INFO,
+    sideNeed: SIDE_NEED,
+    detailOpen: false,
+    detailTitle: '',
+    detailBody: '',
   },
 
   observers: {
@@ -76,9 +87,24 @@ Component({
       const list = headOnly ? [] : (rows || []).map(function (row) {
         return Object.assign({}, row, emptyFit())
       })
-      this.setData({ displayRows: list, fitted: false }, () => {
+      this.setData(Object.assign({
+        displayRows: list,
+        fitted: false,
+      }, closedDetailState()), () => {
         this._measureFit()
       })
+    },
+
+    onOpenDetail: function (event) {
+      const dataset = event.currentTarget.dataset || {}
+      const detail = pickDetail(this.data.displayRows[dataset.index], dataset.side)
+      if (!detail) return
+      console.log('打开资料详情', dataset.side, detail.title)
+      this.setData(openDetailState(detail))
+    },
+
+    onCloseDetail: function () {
+      this.setData(closedDetailState())
     },
 
     _measureFit: function () {

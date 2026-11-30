@@ -5,8 +5,15 @@
     <text class="pair-head__side pair-head__side--need">{{requirementTitle}}</text>
   </view>
   <block wx:if="{{!headOnly && displayRows.length}}">
-    <view class="pair-row" wx:for="{{displayRows}}" wx:key="dimKey">
-      <view class="pair-value-clip pair-value-clip--info">
+    <view class="pair-row" style="min-height: {{rowMinHeightRpx}}rpx;" wx:for="{{displayRows}}" wx:key="dimKey">
+      <view
+        class="pair-value-clip pair-value-clip--info {{item.infoMissing ? '' : 'pair-value-clip--tap'}}"
+        data-side="{{sideInfo}}"
+        data-index="{{index}}"
+        hover-class="{{item.infoMissing ? '' : 'pair-value-clip--pressed'}}"
+        hover-stay-time="80"
+        bindtap="onOpenDetail"
+      >
         <view
           class="pair-value-text pair-value-text--info {{item.infoMissing ? 'pair-value-text--missing' : ''}} {{item.infoLines > 1 ? 'pair-value-text--wrap' : 'pair-value-text--single'}}"
           style="font-size: {{item.infoFontRpx}}rpx;-webkit-line-clamp: {{item.infoLines}};"
@@ -16,7 +23,14 @@
         <text>{{item.label}}</text>
         <text wx:if="{{item.required}}" class="pair-required">*</text>
       </view>
-      <view class="pair-value-clip pair-value-clip--need">
+      <view
+        class="pair-value-clip pair-value-clip--need {{item.requirementMissing ? '' : 'pair-value-clip--tap'}}"
+        data-side="{{sideNeed}}"
+        data-index="{{index}}"
+        hover-class="{{item.requirementMissing ? '' : 'pair-value-clip--pressed'}}"
+        hover-stay-time="80"
+        bindtap="onOpenDetail"
+      >
         <view
           class="pair-value-text pair-value-text--need {{item.requirementMissing ? 'pair-value-text--missing' : ''}} {{item.needLines > 1 ? 'pair-value-text--wrap' : 'pair-value-text--single'}}"
           style="font-size: {{item.needFontRpx}}rpx;-webkit-line-clamp: {{item.needLines}};"
@@ -25,4 +39,11 @@
     </view>
   </block>
   <text wx:elif="{{!headOnly && emptyText}}" class="pair-empty">{{emptyText}}</text>
+</view>
+
+<view wx:if="{{detailOpen}}" class="detail-mask" bindtap="onCloseDetail">
+  <view class="detail-card">
+    <text class="detail-title">{{detailTitle}}</text>
+    <text class="detail-body">{{detailBody}}</text>
+  </view>
 </view>

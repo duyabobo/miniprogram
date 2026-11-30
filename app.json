@@ -23,9 +23,6 @@
   "permission": {
     "scope.userLocation": {
       "desc": "你的位置信息将用于小程序位置服务"
-    },
-    "scope.record": {
-      "desc": "语音输入时需要使用麦克风"
     }
   },
   "cloud": true,

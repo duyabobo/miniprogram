@@ -3,6 +3,10 @@ const BASE_FONT_RPX = 28
 /** 两行仍放不下时，字号下限（rpx）。 */
 const MIN_FONT_RPX = 20
 const MAX_LINES = 2
+/** 与 .pair-value-text 的 line-height 一致。 */
+const LINE_HEIGHT_RATIO = 1.4
+/** 填满布局下行的最小高度，保证能量到两行。 */
+const ROW_MIN_HEIGHT_RPX = Math.ceil(MAX_LINES * BASE_FONT_RPX * LINE_HEIGHT_RATIO)
 
 /**
  * 在已定行数下，按裁剪高度算出还需要压多少字号。
@@ -61,5 +65,7 @@ module.exports = {
   BASE_FONT_RPX,
   MIN_FONT_RPX,
   MAX_LINES,
+  LINE_HEIGHT_RATIO,
+  ROW_MIN_HEIGHT_RPX,
   fitValueLayout,
 }

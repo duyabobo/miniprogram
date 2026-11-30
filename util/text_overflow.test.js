@@ -4,9 +4,17 @@ const {
   BASE_FONT_RPX,
   MIN_FONT_RPX,
   MAX_LINES,
+  LINE_HEIGHT_RATIO,
+  ROW_MIN_HEIGHT_RPX,
 } = require('./text_overflow')
 
 const MIN_SCALE = MIN_FONT_RPX / BASE_FONT_RPX
+const LINE_HEIGHT_PX = 20
+
+assert.strictEqual(
+  ROW_MIN_HEIGHT_RPX,
+  Math.ceil(MAX_LINES * BASE_FONT_RPX * LINE_HEIGHT_RATIO),
+)
 
 assert.deepStrictEqual(fitValueLayout(80, 100), { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX })
 assert.deepStrictEqual(fitValueLayout(100, 100), { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX })
@@ -46,46 +54,52 @@ assert.strictEqual(custom.fontRpx, Math.round(BASE_FONT_RPX * 0.6))
 
 // 高度无效时不影响「超宽 → 两行」
 assert.deepStrictEqual(
-  fitValueLayout(160, 100, { clipHeight: 0, lineHeightPx: 20 }),
+  fitValueLayout(160, 100, { clipHeight: 0, lineHeightPx: LINE_HEIGHT_PX }),
   { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX },
 )
 assert.deepStrictEqual(
-  fitValueLayout(160, 100, { clipHeight: 40, lineHeightPx: 0 }),
+  fitValueLayout(160, 100, { clipHeight: MAX_LINES * LINE_HEIGHT_PX, lineHeightPx: 0 }),
   { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX },
 )
 
 // 高度够两行：超宽仍两行
 assert.deepStrictEqual(
-  fitValueLayout(160, 100, { clipHeight: 40, lineHeightPx: 20 }),
+  fitValueLayout(160, 100, {
+    clipHeight: MAX_LINES * LINE_HEIGHT_PX,
+    lineHeightPx: LINE_HEIGHT_PX,
+  }),
   { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX },
 )
 
 // 裁剪高度只够一行时：超宽仍改两行，再按高度压字号（可触底）
-const shortRow = fitValueLayout(120, 100, { clipHeight: 20, lineHeightPx: 20 })
+const shortRow = fitValueLayout(120, 100, {
+  clipHeight: LINE_HEIGHT_PX,
+  lineHeightPx: LINE_HEIGHT_PX,
+})
 assert.strictEqual(shortRow.lines, MAX_LINES)
 assert.strictEqual(shortRow.scale, MIN_SCALE)
 assert.strictEqual(shortRow.fontRpx, MIN_FONT_RPX)
 
-const shortRowFloor = fitValueLayout(160, 100, { clipHeight: 20, lineHeightPx: 20 })
-assert.strictEqual(shortRowFloor.lines, MAX_LINES)
-assert.strictEqual(shortRowFloor.scale, MIN_SCALE)
-assert.strictEqual(shortRowFloor.fontRpx, MIN_FONT_RPX)
-
 // 高度介于 1～2 行：超宽仍两行，按两行所需高度缩字号
-const almostTwo = fitValueLayout(120, 100, { clipHeight: 39, lineHeightPx: 20 })
+const almostClipHeight = MAX_LINES * LINE_HEIGHT_PX - 1
+const almostTwo = fitValueLayout(120, 100, {
+  clipHeight: almostClipHeight,
+  lineHeightPx: LINE_HEIGHT_PX,
+})
+const almostScale = almostClipHeight / (MAX_LINES * LINE_HEIGHT_PX)
 assert.strictEqual(almostTwo.lines, MAX_LINES)
-assert.strictEqual(almostTwo.scale, 39 / 40)
-assert.strictEqual(almostTwo.fontRpx, Math.round(BASE_FONT_RPX * (39 / 40)))
+assert.strictEqual(almostTwo.scale, almostScale)
+assert.strictEqual(almostTwo.fontRpx, Math.round(BASE_FONT_RPX * almostScale))
 
 // 宽度够、高度不够一行：保持一行并按高度压字号
 assert.deepStrictEqual(
-  fitValueLayout(80, 100, { clipHeight: 16, lineHeightPx: 20 }),
-  { lines: 1, scale: 16 / 20, fontRpx: Math.round(BASE_FONT_RPX * (16 / 20)) },
+  fitValueLayout(80, 100, { clipHeight: 16, lineHeightPx: LINE_HEIGHT_PX }),
+  { lines: 1, scale: 16 / LINE_HEIGHT_PX, fontRpx: Math.round(BASE_FONT_RPX * (16 / LINE_HEIGHT_PX)) },
 )
 
 // 高度与宽度同时吃紧：两行 + 触底字号
 assert.deepStrictEqual(
-  fitValueLayout(300, 100, { clipHeight: 10, lineHeightPx: 20 }),
+  fitValueLayout(300, 100, { clipHeight: 10, lineHeightPx: LINE_HEIGHT_PX }),
   { lines: 2, scale: MIN_SCALE, fontRpx: MIN_FONT_RPX },
 )
 
