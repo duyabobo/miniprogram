@@ -10,7 +10,7 @@ const HOST_MAP = {
   prod:  'https://www.ggjjzhzz.cn',
 }
 
-const HTTP_HOST_TEST = HOST_MAP[ENV]
+const HTTP_HOST = HOST_MAP[ENV]
 
 // 后台 API 接口路径
 const loginUrl = '/login'
@@ -33,7 +33,7 @@ const MAP_PAGE = '/page/map/map'
 const SUBSCRIBE_OFFLINE_NOTI_TID = '0LeRGd69AHugmAOYDLHxut1DBZhpkZUdZb5f57DeD3g'
 
 module.exports = {
-    HTTP_HOST_TEST,
+    HTTP_HOST,
     loginUrl,
     phoneUrl,
     phoneCodeUrl,

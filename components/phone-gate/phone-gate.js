@@ -1,4 +1,5 @@
 const request = require('../../util/request')
+const tapDebounce = require('../../util/tap_debounce')
 
 const CODE_TICK_MS = 1000
 
@@ -31,16 +32,16 @@ Component({
       this.setData({ codeInput: event.detail.value })
     },
 
-    sendPhoneCode() {
+    sendPhoneCode: tapDebounce.wrap(function () {
       if (this.data.codeWait > 0) return
       const phone = this.data.phoneInput || ''
       const that = this
       request.sendPhoneCodeRequest(phone, function (retryAfter) {
         that._startCodeWait(retryAfter)
       })
-    },
+    }),
 
-    submitPhoneBind() {
+    submitPhoneBind: tapDebounce.wrap(function () {
       const phone = this.data.phoneInput || ''
       const code = this.data.codeInput || ''
       const that = this
@@ -48,11 +49,11 @@ Component({
         that._clearCodeWait()
         that.triggerEvent('done')
       })
-    },
+    }),
 
-    close() {
+    close: tapDebounce.wrap(function () {
       this.triggerEvent('close')
-    },
+    }),
 
     _startCodeWait(retryAfter) {
       const wait = Number(retryAfter) || 0

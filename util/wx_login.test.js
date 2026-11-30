@@ -116,10 +116,33 @@ function testMissingCallback() {
   assert.strictEqual(loading, false)
 }
 
+function testIgnoresSecondStartWhileInFlight() {
+  let firstDone = false
+  let secondCalled = false
+  loginCall = null
+  requestCall = null
+  wxLogin.startWxLogin(function () { firstDone = true })
+  const firstLogin = loginCall
+  wxLogin.startWxLogin(function () { secondCalled = true })
+  assert.strictEqual(loginCall, firstLogin)
+  assert.strictEqual(secondCalled, false)
+  firstLogin.success({ code: 'code-inflight' })
+  requestCall.success(loginPayload())
+  assert.strictEqual(firstDone, true)
+  assert.strictEqual(secondCalled, false)
+  assert.strictEqual(loading, false)
+  wxLogin.startWxLogin(function () { secondCalled = true })
+  assert.notStrictEqual(loginCall, firstLogin)
+  loginCall.fail({ errMsg: 'login:fail' })
+  assert.strictEqual(secondCalled, false)
+  assert.strictEqual(loading, false)
+}
+
 testLoginSuccess()
 testLoginWithoutCode()
 testWxLoginFail()
 testLoginRequestFail()
 testLoginRejected()
 testMissingCallback()
+testIgnoresSecondStartWhileInFlight()
 console.log('wx_login tests ok')

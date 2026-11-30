@@ -1,5 +1,6 @@
 const config = require('../../config.js')
 const navBar = require('../../util/nav_bar')
+const tapDebounce = require('../../util/tap_debounce')
 
 Component({
   properties: {
@@ -19,9 +20,6 @@ Component({
     attached() {
       this.syncNavLayout()
     },
-    ready() {
-      this.syncNavLayout()
-    },
   },
 
   pageLifetimes: {
@@ -35,8 +33,8 @@ Component({
       this.setData(navBar.getNavBarLayout())
     },
 
-    onBack() {
+    onBack: tapDebounce.wrap(function () {
       navBar.goBackHome(config.GUANGUAN_PAGE)
-    },
+    }),
   },
 })

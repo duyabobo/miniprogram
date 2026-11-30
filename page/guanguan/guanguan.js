@@ -8,12 +8,12 @@ const listRefresh = require("../../util/list_refresh");
 const listScroll = require("../../util/list_scroll");
 const navBar = require("../../util/nav_bar");
 const wxLogin = require("../../util/wx_login");
+const tapDebounce = require("../../util/tap_debounce");
+const phoneGate = require("../../util/phone_gate");
 
 const LIST_SCROLL_LOWER_THRESHOLD_PX = 120
 const LIST_REFRESH_THRESHOLD_PX = 80
 const LIST_REFRESHER_STYLE = 'black'
-
-let app = getApp();
 
 Page({
 
@@ -28,7 +28,6 @@ Page({
     loadingMore: false,
     showNoMore: false,
     listRefreshing: false,
-    listScrollTop: listScroll.LIST_SCROLL_TOP_A,
     listLowerThreshold: LIST_SCROLL_LOWER_THRESHOLD_PX,
     listRefreshThreshold: LIST_REFRESH_THRESHOLD_PX,
     listRefresherStyle: LIST_REFRESHER_STYLE,
@@ -48,8 +47,8 @@ Page({
   applyGuanguanData: function (payload, append) {
     const data = payload || {}
     const rawPage = data.guanguanList || []
-    // offset 按服务端返回条数累加；展示层再按 id 去重，避免跨页偶发重复
-    this._serverCount = append ? (this._serverCount || 0) + rawPage.length : rawPage.length
+    if (!append) this._listReloadSnapshot = null
+    this._emptyOffset = data.nextEmptyOffset || 0
     const addRaw = append ? this._appendUnseen(this._rawList, rawPage) : rawPage
     this._rawList = append ? (this._rawList || []).concat(addRaw) : addRaw
     this.latestPayload = Object.assign({}, data, { guanguanList: this._rawList })
@@ -67,7 +66,7 @@ Page({
       next.copy = data.copy
     }
     if (typeof data.phoneBound !== 'undefined') {
-      wx.setStorageSync('phoneBound', !!data.phoneBound)
+      phoneGate.rememberBound(data.phoneBound)
     }
     const that = this
     const canFillMore = listFill.shouldContinueAutoFill(!!data.hasMore, addRaw.length)
@@ -89,9 +88,9 @@ Page({
     if (!this.data.hasMore || this._loadingMore || this.data.listRefreshing) return
     const that = this
     wx.createSelectorQuery().in(this)
-      .select('.list-container')
+      .select(listScroll.LIST_CONTAINER_SELECTOR)
       .boundingClientRect()
-      .select('.list-container')
+      .select(listScroll.LIST_CONTAINER_SELECTOR)
       .scrollOffset()
       .exec(function (res) {
         const rect = res && res[0]
@@ -121,7 +120,7 @@ Page({
     return true
   },
 
-  confirmLogin: function () {
+  confirmLogin: tapDebounce.wrap(function () {
     if (this._loginBusy) return
     const afterLogin = this._afterLogin
     this._loginBusy = true
@@ -135,15 +134,15 @@ Page({
       that._loginBusy = false
       that._pendingOpen = null
     })
-  },
+  }),
 
-  cancelLogin: function () {
+  cancelLogin: tapDebounce.wrap(function () {
     if (this._loginBusy) return
     console.log('取消微信登录')
     this._afterLogin = null
     this._pendingOpen = null
     this.setData({ loginSheet: false })
-  },
+  }),
 
   holdLoginSheet: function () {},
 
@@ -164,7 +163,7 @@ Page({
   },
 
   /** 未登录时先登录。登录成功后刷新首页，并打开刚才点的那场。 */
-  clickGuanInfo: function (event) {
+  clickGuanInfo: tapDebounce.wrap(function (event) {
     const that = this
     const guanId = Number(event.currentTarget.dataset.guan_id)
     const progressDesc = event.currentTarget.dataset.progress_desc
@@ -179,10 +178,10 @@ Page({
       return
     }
     this._openGuan(guanId, progressDesc)
-  },
+  }),
 
   /** 底部入口。未登录先登录，成功后再进入语音页。 */
-  goToMatchConfig: function () {
+  goToMatchConfig: tapDebounce.wrap(function () {
     const open = function () {
       wx.navigateTo({ url: config.MATCH_CONFIG_PAGE })
     }
@@ -191,7 +190,7 @@ Page({
       return
     }
     open()
-  },
+  }),
 
   onLoad: function (options) {
     this.setData(navBar.getNavBarLayout())
@@ -211,19 +210,49 @@ Page({
       return
     }
     const refreshing = !!(options && options.refreshing)
+    this._listReloadSnapshot = {
+      hasMore: this.data.hasMore,
+      showNoMore: this.data.showNoMore,
+      rawList: this._rawList || [],
+      emptyOffset: this._emptyOffset || 0,
+    }
     this._loadingMore = false
-    this._serverCount = 0
+    this._emptyOffset = 0
     this._rawList = []
     this._listStamp = (this._listStamp || 0) + 1
-    console.log('列表回到顶部')
     this.setData({
-      hasMore: false,
       loadingMore: false,
-      showNoMore: false,
       listRefreshing: refreshing,
-      listScrollTop: listScroll.nextListScrollTop(this.data.listScrollTop),
     })
+    this._scrollListToTop()
     this._fetchList(false)
+  },
+
+  _restoreListReloadSnapshot: function () {
+    const snapshot = this._listReloadSnapshot
+    if (!snapshot) return
+    this._rawList = snapshot.rawList
+    this._emptyOffset = snapshot.emptyOffset
+    this._listReloadSnapshot = null
+    this.setData({
+      hasMore: snapshot.hasMore,
+      showNoMore: snapshot.showNoMore,
+    })
+    console.log('列表刷新失败，已恢复上一页状态')
+  },
+
+  /** 整表重拉时节点回顶，不绑 scroll-top / into-view，避免吞点击。 */
+  _scrollListToTop: function () {
+    console.log('列表回到顶部')
+    wx.createSelectorQuery()
+      .in(this)
+      .select(listScroll.LIST_CONTAINER_SELECTOR)
+      .node()
+      .exec(function (res) {
+        const node = res && res[0] && res[0].node
+        if (listScroll.applyListScrollToTop(node)) return
+        console.log('列表回顶跳过，节点不可用')
+      })
   },
 
   _fetchList: function (append) {
@@ -234,7 +263,7 @@ Page({
       // 已被更新的请求直接丢弃，不要清掉当前正在飞的加载态
       if (stamp !== that._listStamp || fetchId !== that._listFetchId) return
       const requestData = {
-        offset: append ? (that._serverCount || 0) : 0,
+        offset: append ? (that._emptyOffset || 0) : 0,
       }
       if (wx.getStorageSync('hasLogin') && that.userLocation) {
         requestData.latitude = that.userLocation.latitude

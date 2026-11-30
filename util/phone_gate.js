@@ -1,4 +1,4 @@
-const request = require('./request')
+const wxLogin = require('./wx_login')
 
 function phoneIsBound(page) {
   if (page.data.phoneBound === true || page.data.phoneBound === false) {
@@ -29,15 +29,7 @@ function requireBound(page, done) {
     openGate()
     return
   }
-  wx.login({
-    success(res) {
-      if (!res.code) {
-        wx.showToast({ title: '登录没有完成', icon: 'none' })
-        return
-      }
-      request.loginRequest(res.code, openGate)
-    }
-  })
+  wxLogin.startWxLogin(openGate)
 }
 
 function onPhoneBound(page) {

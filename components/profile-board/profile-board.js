@@ -1,4 +1,5 @@
 const textOverflow = require('../../util/text_overflow')
+const tapDebounce = require('../../util/tap_debounce')
 const {
   SIDE_INFO,
   SIDE_NEED,
@@ -76,12 +77,6 @@ Component({
     },
   },
 
-  lifetimes: {
-    ready: function () {
-      this._measureFit()
-    },
-  },
-
   methods: {
     _applyRows: function (rows, headOnly) {
       const list = headOnly ? [] : (rows || []).map(function (row) {
@@ -95,17 +90,17 @@ Component({
       })
     },
 
-    onOpenDetail: function (event) {
+    onOpenDetail: tapDebounce.wrap(function (event) {
       const dataset = event.currentTarget.dataset || {}
       const detail = pickDetail(this.data.displayRows[dataset.index], dataset.side)
       if (!detail) return
       console.log('打开资料详情', dataset.side, detail.title)
       this.setData(openDetailState(detail))
-    },
+    }),
 
-    onCloseDetail: function () {
+    onCloseDetail: tapDebounce.wrap(function () {
       this.setData(closedDetailState())
-    },
+    }),
 
     _measureFit: function () {
       if (this.data.headOnly || !this.data.displayRows.length || this.data.fitted) return

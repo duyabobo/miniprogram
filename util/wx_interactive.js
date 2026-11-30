@@ -1,14 +1,16 @@
+const TOAST_DURATION_MS = 1500
+
 function wxCheckToast(msg) {
-  if (msg !== undefined && msg !== "" && msg !== "undefined") {
+  if (msg !== undefined && msg !== '' && msg !== 'undefined') {
     wx.showToast({
       title: msg,
-      icon: 'loading',
-      duration: 1000,
-      mask: true
+      icon: 'none',
+      duration: TOAST_DURATION_MS,
+      mask: true,
     })
   }
 }
 
 module.exports = {
-  wxCheckToast
+  wxCheckToast,
 }

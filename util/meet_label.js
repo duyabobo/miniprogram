@@ -1,8 +1,10 @@
+const util = require('./util')
+const geo = require('./geo')
+
 const WEEKDAY_SHORT = ['日', '一', '二', '三', '四', '五', '六']
 const NEAR_WINDOW_MINUTES = 120
 const HALF_HOUR_MINUTES = 30
 const LIST_WINDOW_DAYS = 7
-const EARTH_RADIUS_KM = 6371
 const MINUTES_PER_DAY = 24 * 60
 const MS_PER_MINUTE = 60 * 1000
 const MS_PER_DAY = MINUTES_PER_DAY * MS_PER_MINUTE
@@ -38,12 +40,8 @@ function relativeWithinTwoHours(minutes) {
   return Math.ceil(minutes / 60) + '小时后'
 }
 
-function pad2(value) {
-  return String(value).padStart(2, '0')
-}
-
 function absoluteClockTime(meetDate) {
-  return pad2(meetDate.getHours()) + ':' + pad2(meetDate.getMinutes()) + ':' + pad2(meetDate.getSeconds())
+  return util.pad2(meetDate.getHours()) + ':' + util.pad2(meetDate.getMinutes()) + ':' + util.pad2(meetDate.getSeconds())
 }
 
 function mondayOf(date) {
@@ -89,14 +87,8 @@ function friendlyMeetTime(meetDate, now, options) {
 }
 
 function distanceText(from, latitude, longitude) {
-  if (!from || !latitude || !longitude) return '暂无定位'
-  const lat1 = from.latitude * Math.PI / 180
-  const lat2 = latitude * Math.PI / 180
-  const dLat = lat2 - lat1
-  const dLng = (longitude - from.longitude) * Math.PI / 180
-  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
-    + Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) * Math.sin(dLng / 2)
-  const km = EARTH_RADIUS_KM * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
+  const km = geo.distanceKm(from, latitude, longitude)
+  if (km === null) return '暂无定位'
   return km.toFixed(2) + 'km'
 }
 

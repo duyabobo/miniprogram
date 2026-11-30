@@ -5,8 +5,8 @@ const pageUrl = require("../../util/page_url")
 const phoneGate = require("../../util/phone_gate")
 const mapNav = require("../../util/map_nav")
 const listRefresh = require("../../util/list_refresh")
-
-let app = getApp();
+const operateToast = require("../../util/operate_toast")
+const tapDebounce = require("../../util/tap_debounce")
 
 Page({
 
@@ -74,7 +74,12 @@ Page({
     listRefresh.syncHomeListDirty(this._entryProgressKey, data)
   },
 
-  /** 将服务端返回的页面数据写入，注入按钮 styleKey 以支持 WXSS 样式绑定 */
+  _showOperateSuccess: function (msg) {
+    console.log('操作成功提示', msg)
+    wx.showToast(operateToast.successToastOptions(msg))
+  },
+
+  /** 将服务端返回的页面数据写入页面。 */
   _applyPageData: function (data) {
     const enriched = Object.assign({}, data);
     const opposite = enriched.opposite || { rows: [] }
@@ -101,16 +106,16 @@ Page({
     this.setData({ placeImgHidden: true })
   },
 
-  onOpenMap: function () {
+  onOpenMap: tapDebounce.wrap(function () {
     mapNav.navigateToMapPage(
       config.MAP_PAGE,
       this.data.activity,
       (this.data.copy || {}).placeFallbackName
     )
-  },
+  }),
 
   /** 底部操作：一律先申请订阅（须落在点击手势内），再绑手机、确认、执行。 */
-  operate: function (event) {
+  operate: tapDebounce.wrap(function (event) {
     if (this.data.viewer) return
     const btn = event.currentTarget.dataset.btn
     if (!btn) return
@@ -120,7 +125,7 @@ Page({
         that._operateAfterPhone(btn)
       })
     })
-  },
+  }),
 
   _operateAfterPhone: function (btn) {
     const that = this
@@ -149,52 +154,61 @@ Page({
 
     if (btn.action === 'operate') {
       this._postOperate(btn, guanId)
-    } else if (btn.action === 'meetResult') {
+      return
+    }
+    if (btn.action === 'meetResult') {
       request.myRequest({
         url: config.meetResultUrl,
         method: 'PUT',
         data: { guanId, value: btn.value },
         success(res) {
           if (request.requestIsSuccess(res)) {
+            that._showOperateSuccess(request.responseErrMsg(res))
             that._reloadInfo({ afterOperate: true })
           } else {
-            wx.showModal({ title: res.data.errMsg || '操作失败', showCancel: false, confirmText: '确认' })
+            wx.showModal({
+              title: request.responseErrMsg(res) || '操作失败',
+              showCancel: false,
+              confirmText: '确认',
+            })
           }
         }
       })
+      return
     }
+    console.log('未知底部操作', btn.action)
   },
 
   _postOperate: function (btn, guanId) {
     const that = this
-    app.preventActive(() => {
-      request.myRequest({
-        url: config.guaninfoUrl,
-        method: 'PUT',
-        data: { guanId, opType: btn.opType },
-        success(res) {
-          if (request.requestIsSuccess(res) || request.requestFinishBiggerThanCode(res, enumerate.GUAN_SUCCESS_WITH_NOTI_MIN_CODE)) {
-            that._applyPageData(res.data.data)
-            that._noteOperateApplied(res.data.data)
-            wx.showModal({ title: res.data.errMsg || '操作成功', showCancel: false, confirmText: '确认' })
-          } else if (request.requestFinishWithCode(res, enumerate.PHONE_REQUIRED_CODE)) {
-            phoneGate.markUnbound(that)
-          } else if (request.requestFinishWithCode(res, enumerate.NEED_FILL_INFORMATION_CODE)) {
-            wx.showModal({
-              title: res.data.errMsg || '请完善个人信息',
-              showCancel: false,
-              confirmText: '去完善',
-              success(modalRes) {
-                if (modalRes.confirm) {
-                  wx.navigateTo({ url: config.MATCH_CONFIG_PAGE })
-                }
+    request.myRequest({
+      url: config.guaninfoUrl,
+      method: 'PUT',
+      data: { guanId, opType: btn.opType },
+      success(res) {
+        const errMsg = request.responseErrMsg(res)
+        if (request.requestIsSuccess(res) || request.requestFinishBiggerThanCode(res, enumerate.GUAN_SUCCESS_WITH_NOTI_MIN_CODE)) {
+          const payload = (res.data && res.data.data) || {}
+          that._applyPageData(payload)
+          that._noteOperateApplied(payload)
+          that._showOperateSuccess(errMsg)
+        } else if (request.requestFinishWithCode(res, enumerate.PHONE_REQUIRED_CODE)) {
+          phoneGate.markUnbound(that)
+        } else if (request.requestFinishWithCode(res, enumerate.NEED_FILL_INFORMATION_CODE)) {
+          wx.showModal({
+            title: errMsg || '请完善个人信息',
+            showCancel: false,
+            confirmText: '去完善',
+            success(modalRes) {
+              if (modalRes.confirm) {
+                wx.navigateTo({ url: config.MATCH_CONFIG_PAGE })
               }
-            })
-          } else {
-            wx.showModal({ title: res.data.errMsg, showCancel: false, confirmText: '确认' })
-          }
+            }
+          })
+        } else {
+          wx.showModal({ title: errMsg || '操作失败', showCancel: false, confirmText: '确认' })
         }
-      })
+      }
     })
   },
 
@@ -239,11 +253,16 @@ Page({
     })
     console.log('打开详情', options.guanId, viewer)
     this._reloadInfo()
+    this._skipNextShowReload = true
   },
 
   onShow: function () {
     const guanId = this.data.guanId
-    if (!guanId) return;
+    if (!guanId) return
+    if (this._skipNextShowReload) {
+      this._skipNextShowReload = false
+      return
+    }
     this._reloadInfo()
   },
 

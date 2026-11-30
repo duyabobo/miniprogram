@@ -1,4 +1,5 @@
 const mapNav = require('../../util/map_nav')
+const tapDebounce = require('../../util/tap_debounce')
 
 Page({
   data: {
@@ -37,12 +38,12 @@ Page({
     })
   },
 
-  onNavigate: function () {
+  onNavigate: tapDebounce.wrap(function () {
     mapNav.openNavigateTo({
       latitude: this.data.latitude,
       longitude: this.data.longitude,
       address: this.data.address,
       placeFallbackName: this.data.placeFallbackName,
     })
-  },
+  }),
 })

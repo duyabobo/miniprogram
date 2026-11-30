@@ -1,13 +1,15 @@
-/** scroll-top 相同值不会触发回顶，用两个近顶值轮换。 */
-const LIST_SCROLL_TOP_A = 0
-const LIST_SCROLL_TOP_B = 0.01
+/** enhanced scroll-view 用节点 scrollTo 回顶，避免绑定 scroll-top / into-view 吞点击。 */
+const LIST_CONTAINER_SELECTOR = '.list-container'
+const LIST_SCROLL_TOP = 0
 
-function nextListScrollTop(current) {
-  return current === LIST_SCROLL_TOP_A ? LIST_SCROLL_TOP_B : LIST_SCROLL_TOP_A
+function applyListScrollToTop(node) {
+  if (!node || typeof node.scrollTo !== 'function') return false
+  node.scrollTo({ top: LIST_SCROLL_TOP, animated: false })
+  return true
 }
 
 module.exports = {
-  LIST_SCROLL_TOP_A,
-  LIST_SCROLL_TOP_B,
-  nextListScrollTop,
+  LIST_CONTAINER_SELECTOR,
+  LIST_SCROLL_TOP,
+  applyListScrollToTop,
 }

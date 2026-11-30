@@ -3,6 +3,8 @@ const enumerate = require("../../util/enumerate");
 const request = require("../../util/request");
 const phoneGate = require("../../util/phone_gate");
 const voiceGesture = require("../../util/voice_gesture");
+const tapDebounce = require("../../util/tap_debounce");
+const operateToast = require("../../util/operate_toast");
 
 const RECORD_STATE_IDLE = 'idle'
 const RECORD_STATE_RECORDING = 'recording'
@@ -275,52 +277,57 @@ Page({
     const that = this
     const signed = request.signedForm(config.voiceTextUrl, 'POST', {})
     wx.uploadFile({
-      url: config.HTTP_HOST_TEST + config.voiceTextUrl,
+      url: config.HTTP_HOST + config.voiceTextUrl,
       filePath: filePath,
       name: 'audio',
       header: signed.header,
       formData: signed.formData,
       timeout: UPLOAD_TIMEOUT_MS,
       success(res) {
-        let data = {}
-        try {
-          data = JSON.parse(res.data)
-        } catch (err) {
-          console.log('语音识别响应无法解析', err)
-        }
-        const payload = data.data || {}
-        if (data.code === enumerate.PHONE_REQUIRED_CODE) {
-          console.log('语音提交前手机号未验证')
-          that._setRecordState(RECORD_STATE_IDLE)
-          phoneGate.markUnbound(that)
-          return
-        }
-        const accepted = data.code === enumerate.SUCESS_CODE || data.code > enumerate.GUAN_SUCCESS_WITH_NOTI_MIN_CODE
-        if (accepted) {
-          console.log('语音识别完成', (payload.text || '').length)
-          that._applyPayload(payload, true)
-          if (data.code > enumerate.GUAN_SUCCESS_WITH_NOTI_MIN_CODE) {
-            that._showNotice(
-              (that.data.copy && that.data.copy.voiceRejectTitle) || '',
-              data.errMsg || ''
-            )
-            return
-          }
-          if (!payload.text) {
-            wx.showToast({ title: '没有识别到内容', icon: 'none' })
-            return
-          }
-          wx.showToast({ title: '更新成功', icon: 'success' })
-          return
-        }
-        that._setRecordState(RECORD_STATE_IDLE)
-        that._showNotice((that.data.copy && that.data.copy.voiceRejectTitle) || '', data.errMsg || '')
+        that._handleVoiceUploadResponse(res)
       },
       fail() {
         wx.showToast({ title: '上传失败，请重试', icon: 'none' })
         that._setRecordState(RECORD_STATE_IDLE)
       }
     })
+  },
+
+  _handleVoiceUploadResponse: function (res) {
+    let data = {}
+    try {
+      data = JSON.parse(res.data)
+    } catch (err) {
+      console.log('语音识别响应无法解析', err)
+    }
+    const payload = data.data || {}
+    if (data.code === enumerate.PHONE_REQUIRED_CODE) {
+      console.log('语音提交前手机号未验证')
+      this._setRecordState(RECORD_STATE_IDLE)
+      phoneGate.markUnbound(this)
+      return
+    }
+    const accepted = data.code === enumerate.SUCCESS_CODE
+      || data.code > enumerate.GUAN_SUCCESS_WITH_NOTI_MIN_CODE
+    if (!accepted) {
+      this._setRecordState(RECORD_STATE_IDLE)
+      this._showNotice((this.data.copy && this.data.copy.voiceRejectTitle) || '', data.errMsg || '')
+      return
+    }
+    console.log('语音识别完成', (payload.text || '').length)
+    this._applyPayload(payload, true)
+    if (data.code > enumerate.GUAN_SUCCESS_WITH_NOTI_MIN_CODE) {
+      this._showNotice(
+        (this.data.copy && this.data.copy.voiceRejectTitle) || '',
+        data.errMsg || ''
+      )
+      return
+    }
+    if (!payload.text) {
+      wx.showToast({ title: '没有识别到内容', icon: 'none' })
+      return
+    }
+    wx.showToast(operateToast.successToastOptions('更新成功'))
   },
 
   closePhoneGate: function () {
@@ -331,14 +338,14 @@ Page({
     phoneGate.onPhoneBound(this)
   },
 
-  openPrivacy: function () {
+  openPrivacy: tapDebounce.wrap(function () {
     console.log('打开说明')
     this.setData({ showPrivacy: true })
-  },
+  }),
 
-  closePrivacy: function () {
+  closePrivacy: tapDebounce.wrap(function () {
     this.setData({ showPrivacy: false })
-  },
+  }),
 
   holdSheet: function () {},
 
