@@ -5,6 +5,7 @@ const pageUrl = require("../../util/page_url");
 const guanguanPreview = require("../../util/mock_guanguan");
 const listFill = require("../../util/list_fill");
 const listRefresh = require("../../util/list_refresh");
+const listScroll = require("../../util/list_scroll");
 const navBar = require("../../util/nav_bar");
 const wxLogin = require("../../util/wx_login");
 
@@ -27,6 +28,7 @@ Page({
     loadingMore: false,
     showNoMore: false,
     listRefreshing: false,
+    listScrollTop: listScroll.LIST_SCROLL_TOP_A,
     listLowerThreshold: LIST_SCROLL_LOWER_THRESHOLD_PX,
     listRefreshThreshold: LIST_REFRESH_THRESHOLD_PX,
     listRefresherStyle: LIST_REFRESHER_STYLE,
@@ -213,11 +215,13 @@ Page({
     this._serverCount = 0
     this._rawList = []
     this._listStamp = (this._listStamp || 0) + 1
+    console.log('列表回到顶部')
     this.setData({
       hasMore: false,
       loadingMore: false,
       showNoMore: false,
       listRefreshing: refreshing,
+      listScrollTop: listScroll.nextListScrollTop(this.data.listScrollTop),
     })
     this._fetchList(false)
   },

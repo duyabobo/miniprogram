@@ -9,6 +9,7 @@
     scroll-y="{{true}}"
     enhanced="{{true}}"
     bounces="{{true}}"
+    scroll-top="{{listScrollTop}}"
     refresher-enabled="{{true}}"
     refresher-default-style="{{listRefresherStyle}}"
     refresher-threshold="{{listRefreshThreshold}}"
