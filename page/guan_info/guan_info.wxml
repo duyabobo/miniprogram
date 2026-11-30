@@ -33,14 +33,14 @@
   <phone-gate wx:if="{{phoneGate}}" copy="{{copy}}" bind:done="onPhoneBound" bind:close="closePhoneGate" />
 
   <view class="bottom-bar" wx:if="{{share.enabled || operate.bottomButtons.length}}">
-    <button
-      wx:if="{{share.enabled}}"
-      class="share-btn"
-      hover-class="share-btn--pressed"
-      hover-stay-time="80"
-      open-type="share"
-    >{{share.label}}</button>
-    <view class="btn-group" wx:if="{{operate.bottomButtons.length}}">
+    <view class="btn-group">
+      <button
+        wx:if="{{share.enabled}}"
+        class="share-btn"
+        hover-class="share-btn--pressed"
+        hover-stay-time="80"
+        open-type="share"
+      >{{share.label}}</button>
       <button
         wx:for="{{operate.bottomButtons}}"
         wx:key="label"

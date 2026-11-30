@@ -37,10 +37,11 @@ function testParsePrefersStoredAddress() {
       longitude: '117.195',
       address: encodeURIComponent('旧编码名'),
     },
-    { address: '肯德基五道口店' }
+    { address: '肯德基五道口店', placeFallbackName: '见面地点' }
   )
   assert.strictEqual(parsed.valid, true)
   assert.strictEqual(parsed.address, '肯德基五道口店')
+  assert.strictEqual(parsed.placeFallbackName, '见面地点')
 }
 
 function testParseDecodesQueryAddressFallback() {
@@ -50,6 +51,7 @@ function testParseDecodesQueryAddressFallback() {
     address: encodeURIComponent('肯德基五道口店'),
   })
   assert.strictEqual(parsed.address, '肯德基五道口店')
+  assert.strictEqual(parsed.placeFallbackName, '')
 }
 
 function testParseMapPageOptionsInvalid() {
@@ -60,6 +62,7 @@ function testParseMapPageOptionsInvalid() {
   })
   assert.strictEqual(parsed.valid, false)
   assert.strictEqual(parsed.address, '无坐标')
+  assert.strictEqual(parsed.placeFallbackName, '')
 }
 
 function testBuildActivityMarkers() {

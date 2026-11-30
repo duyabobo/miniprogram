@@ -6,7 +6,7 @@ Page({
     latitude: 0,
     longitude: 0,
     address: '',
-    placeFallbackName: mapNav.PLACE_FALLBACK_NAME,
+    placeFallbackName: '',
     scale: mapNav.DEFAULT_MAP_SCALE,
     markers: [],
   },
@@ -32,6 +32,7 @@ Page({
       latitude: parsed.latitude,
       longitude: parsed.longitude,
       address: parsed.address,
+      placeFallbackName: parsed.placeFallbackName,
       markers: mapNav.buildActivityMarkers(parsed.latitude, parsed.longitude),
     })
   },
@@ -41,6 +42,7 @@ Page({
       latitude: this.data.latitude,
       longitude: this.data.longitude,
       address: this.data.address,
+      placeFallbackName: this.data.placeFallbackName,
     })
   },
 })

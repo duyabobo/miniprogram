@@ -112,7 +112,11 @@ Component({
         const row = next[Math.floor(i / 2)]
         if (!row || !clip || !text) continue
         const side = i % 2 === 0 ? SIDE_INFO : SIDE_NEED
-        if (writeSideFit(row, side, textOverflow.fitValueLayout(text.width, clip.width))) {
+        const layout = textOverflow.fitValueLayout(text.width, clip.width, {
+          clipHeight: clip.height,
+          lineHeightPx: text.height,
+        })
+        if (writeSideFit(row, side, layout)) {
           changed = true
         }
       }

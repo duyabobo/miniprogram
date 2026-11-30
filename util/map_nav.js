@@ -3,7 +3,6 @@ const OPEN_LOCATION_SCALE = 18
 const ACTIVITY_MARKER_ID = 1
 const MARKER_WIDTH_PX = 28
 const MARKER_HEIGHT_PX = 36
-const PLACE_FALLBACK_NAME = '见面地点'
 const MISSING_LOCATION_TOAST = '暂无位置信息'
 const INVALID_COORD_BACK_MS = 1200
 const MAP_PLACE_STORAGE_KEY = 'map_nav_place'
@@ -25,6 +24,7 @@ function rememberMapPlace(place) {
     latitude: place.latitude,
     longitude: place.longitude,
     address: place.address || '',
+    placeFallbackName: place.placeFallbackName || '',
   })
 }
 
@@ -60,6 +60,7 @@ function parseMapPageOptions(options, storedPlace) {
     latitude: latitude,
     longitude: longitude,
     address: address,
+    placeFallbackName: stored.placeFallbackName || '',
     valid: hasValidCoordinate(latitude, longitude),
   }
 }
@@ -74,7 +75,7 @@ function buildActivityMarkers(latitude, longitude) {
   }]
 }
 
-function navigateToMapPage(mapPage, activity) {
+function navigateToMapPage(mapPage, activity, placeFallbackName) {
   const place = activity || {}
   if (!hasValidCoordinate(place.latitude, place.longitude)) {
     console.log('无有效坐标', place.address)
@@ -82,7 +83,12 @@ function navigateToMapPage(mapPage, activity) {
     return
   }
   console.log('跳转活动地图', place.latitude, place.longitude, place.address)
-  rememberMapPlace(place)
+  rememberMapPlace({
+    latitude: place.latitude,
+    longitude: place.longitude,
+    address: place.address || '',
+    placeFallbackName: placeFallbackName || '',
+  })
   wx.navigateTo({ url: buildMapPageUrl(mapPage, place) })
 }
 
@@ -94,7 +100,7 @@ function openNavigateTo(activity) {
     toastMissingLocation()
     return
   }
-  const name = place.address || PLACE_FALLBACK_NAME
+  const name = place.address || place.placeFallbackName || ''
   console.log('打开腾讯地图导航', latitude, longitude, name)
   wx.openLocation({
     latitude: latitude,
@@ -108,7 +114,6 @@ function openNavigateTo(activity) {
 module.exports = {
   DEFAULT_MAP_SCALE,
   OPEN_LOCATION_SCALE,
-  PLACE_FALLBACK_NAME,
   MISSING_LOCATION_TOAST,
   INVALID_COORD_BACK_MS,
   MAP_PLACE_STORAGE_KEY,

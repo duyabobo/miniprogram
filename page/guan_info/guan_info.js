@@ -88,7 +88,11 @@ Page({
   },
 
   onOpenMap: function () {
-    mapNav.navigateToMapPage(config.MAP_PAGE, this.data.activity)
+    mapNav.navigateToMapPage(
+      config.MAP_PAGE,
+      this.data.activity,
+      (this.data.copy || {}).placeFallbackName
+    )
   },
 
   /** 底部操作：一律先申请订阅（须落在点击手势内），再绑手机、确认、执行。 */

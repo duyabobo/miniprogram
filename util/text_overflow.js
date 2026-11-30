@@ -5,24 +5,65 @@ const MIN_FONT_RPX = 20
 const MAX_LINES = 2
 
 /**
- * 按单行测得的内容宽度，决定展示行数与字号缩放。
- * 一行够 → 一行；一行不够两行够 → 两行；两行仍不够 → 两行并缩小字号。
+ * 按行高约束决定最多几行、是否要因高度先缩字号。
+ * clipHeight / lineHeightPx 来自首次单行测量（px），无效则不限制高度。
+ */
+function resolveHeightLimit(clipHeight, lineHeightPx, maxLinesCap, minScale) {
+  if (
+    typeof clipHeight !== 'number' ||
+    typeof lineHeightPx !== 'number' ||
+    clipHeight <= 0 ||
+    lineHeightPx <= 0
+  ) {
+    return { maxLines: maxLinesCap, scale: 1 }
+  }
+  if (clipHeight < lineHeightPx) {
+    return {
+      maxLines: 1,
+      scale: Math.max(minScale, clipHeight / lineHeightPx),
+    }
+  }
+  return {
+    maxLines: Math.min(maxLinesCap, Math.max(1, Math.floor(clipHeight / lineHeightPx))),
+    scale: 1,
+  }
+}
+
+/**
+ * 按单行测得的内容宽与裁剪区，决定展示行数与字号缩放。
+ * 宽度：一行够 → 一行；不够则在高度允许的行数内折行；仍不够 → 缩字号。
+ * 高度：行高装不下两行 → 强制一行；连一行都矮 → 再压字号。
  */
 function fitValueLayout(contentWidth, clipWidth, options) {
-  const maxLines = (options && options.maxLines) || MAX_LINES
+  const maxLinesCap = (options && options.maxLines) || MAX_LINES
   const minScale = (options && options.minScale) || (MIN_FONT_RPX / BASE_FONT_RPX)
   if (typeof contentWidth !== 'number' || typeof clipWidth !== 'number') {
     return { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX }
   }
-  if (contentWidth <= 0 || clipWidth <= 0 || contentWidth <= clipWidth) {
+  if (contentWidth <= 0 || clipWidth <= 0) {
     return { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX }
   }
-  if (contentWidth <= clipWidth * maxLines) {
-    return { lines: maxLines, scale: 1, fontRpx: BASE_FONT_RPX }
+
+  const heightLimit = resolveHeightLimit(
+    options && options.clipHeight,
+    options && options.lineHeightPx,
+    maxLinesCap,
+    minScale,
+  )
+  const maxLines = heightLimit.maxLines
+
+  let lines = 1
+  let widthScale = 1
+  if (contentWidth > clipWidth) {
+    lines = maxLines
+    if (contentWidth > clipWidth * maxLines) {
+      widthScale = (clipWidth * maxLines) / contentWidth
+    }
   }
-  const scale = Math.max(minScale, (clipWidth * maxLines) / contentWidth)
+
+  const scale = Math.max(minScale, Math.min(heightLimit.scale, widthScale))
   return {
-    lines: maxLines,
+    lines: lines,
     scale: scale,
     fontRpx: Math.round(BASE_FONT_RPX * scale),
   }
