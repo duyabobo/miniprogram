@@ -62,7 +62,8 @@
 
 .pair-card--fill .pair-row {
   flex: 1;
-  min-height: 0;
+  /* 至少能放下两行字，避免测量时高度把超宽文案压成单行省略 */
+  min-height: 80rpx;
   padding: 0;
 }
 

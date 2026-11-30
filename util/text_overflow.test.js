@@ -11,19 +11,12 @@ const MIN_SCALE = MIN_FONT_RPX / BASE_FONT_RPX
 assert.deepStrictEqual(fitValueLayout(80, 100), { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX })
 assert.deepStrictEqual(fitValueLayout(100, 100), { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX })
 
-// 略超一行：先缩字号，仍保持一行
-const mild = fitValueLayout(120, 100)
-assert.deepStrictEqual(mild, {
-  lines: 1,
-  scale: 100 / 120,
-  fontRpx: Math.round(BASE_FONT_RPX * (100 / 120)),
-})
-
-// 单行缩到下限仍放不下：改两行；两行宽度够则不必再缩
+// 一行放不下：直接两行；两行宽度够则不必缩字号
+assert.deepStrictEqual(fitValueLayout(120, 100), { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX })
 assert.deepStrictEqual(fitValueLayout(160, 100), { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX })
 assert.deepStrictEqual(fitValueLayout(200, 100), { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX })
 
-// 两行也偏紧：继续缩到下限，后续靠省略号
+// 两行全宽仍不够：缩到下限，后续靠省略号
 const tight = fitValueLayout(300, 100)
 assert.strictEqual(tight.lines, MAX_LINES)
 assert.strictEqual(tight.scale, MIN_SCALE)
@@ -33,6 +26,13 @@ const extreme = fitValueLayout(1000, 100)
 assert.strictEqual(extreme.lines, MAX_LINES)
 assert.strictEqual(extreme.scale, MIN_SCALE)
 assert.strictEqual(extreme.fontRpx, MIN_FONT_RPX)
+
+// 两行预算略紧但未触底：按两行宽度缩字号
+const twoLineShrink = fitValueLayout(250, 100)
+const twoLineScale = (100 * MAX_LINES) / 250
+assert.strictEqual(twoLineShrink.lines, MAX_LINES)
+assert.strictEqual(twoLineShrink.scale, twoLineScale)
+assert.strictEqual(twoLineShrink.fontRpx, Math.round(BASE_FONT_RPX * twoLineScale))
 
 assert.deepStrictEqual(fitValueLayout(undefined, 100), { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX })
 assert.deepStrictEqual(fitValueLayout(100, null), { lines: 1, scale: 1, fontRpx: BASE_FONT_RPX })
@@ -44,7 +44,7 @@ assert.strictEqual(custom.lines, 3)
 assert.strictEqual(custom.scale, 0.6)
 assert.strictEqual(custom.fontRpx, Math.round(BASE_FONT_RPX * 0.6))
 
-// 高度无效时退回纯宽度策略
+// 高度无效时不影响「超宽 → 两行」
 assert.deepStrictEqual(
   fitValueLayout(160, 100, { clipHeight: 0, lineHeightPx: 20 }),
   { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX },
@@ -54,46 +54,39 @@ assert.deepStrictEqual(
   { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX },
 )
 
-// 高度够两行：单行触底后改两行
+// 高度够两行：超宽仍两行
 assert.deepStrictEqual(
   fitValueLayout(160, 100, { clipHeight: 40, lineHeightPx: 20 }),
   { lines: 2, scale: 1, fontRpx: BASE_FONT_RPX },
 )
 
-// 高度只够一行：只能单行缩字号（未触底）
+// 裁剪高度只够一行时：超宽仍改两行，再按高度压字号（可触底）
 const shortRow = fitValueLayout(120, 100, { clipHeight: 20, lineHeightPx: 20 })
-assert.deepStrictEqual(shortRow, {
-  lines: 1,
-  scale: 100 / 120,
-  fontRpx: Math.round(BASE_FONT_RPX * (100 / 120)),
-})
+assert.strictEqual(shortRow.lines, MAX_LINES)
+assert.strictEqual(shortRow.scale, MIN_SCALE)
+assert.strictEqual(shortRow.fontRpx, MIN_FONT_RPX)
 
-// 高度只够一行且极宽：触达字号下限，靠省略号
 const shortRowFloor = fitValueLayout(160, 100, { clipHeight: 20, lineHeightPx: 20 })
-assert.deepStrictEqual(shortRowFloor, {
-  lines: 1,
-  scale: MIN_SCALE,
-  fontRpx: MIN_FONT_RPX,
-})
+assert.strictEqual(shortRowFloor.lines, MAX_LINES)
+assert.strictEqual(shortRowFloor.scale, MIN_SCALE)
+assert.strictEqual(shortRowFloor.fontRpx, MIN_FONT_RPX)
 
-// 高度介于 1～2 行之间：floor 后只能一行，再按宽度缩
+// 高度介于 1～2 行：超宽仍两行，按两行所需高度缩字号
 const almostTwo = fitValueLayout(120, 100, { clipHeight: 39, lineHeightPx: 20 })
-assert.deepStrictEqual(almostTwo, {
-  lines: 1,
-  scale: 100 / 120,
-  fontRpx: Math.round(BASE_FONT_RPX * (100 / 120)),
-})
+assert.strictEqual(almostTwo.lines, MAX_LINES)
+assert.strictEqual(almostTwo.scale, 39 / 40)
+assert.strictEqual(almostTwo.fontRpx, Math.round(BASE_FONT_RPX * (39 / 40)))
 
-// 连一行高度都不够：强制一行并按高度压字号（未触底）
+// 宽度够、高度不够一行：保持一行并按高度压字号
 assert.deepStrictEqual(
   fitValueLayout(80, 100, { clipHeight: 16, lineHeightPx: 20 }),
   { lines: 1, scale: 16 / 20, fontRpx: Math.round(BASE_FONT_RPX * (16 / 20)) },
 )
 
-// 高度与宽度同时吃紧：取更严的缩放并触底
+// 高度与宽度同时吃紧：两行 + 触底字号
 assert.deepStrictEqual(
   fitValueLayout(300, 100, { clipHeight: 10, lineHeightPx: 20 }),
-  { lines: 1, scale: MIN_SCALE, fontRpx: MIN_FONT_RPX },
+  { lines: 2, scale: MIN_SCALE, fontRpx: MIN_FONT_RPX },
 )
 
 console.log('text_overflow.test.js ok')
