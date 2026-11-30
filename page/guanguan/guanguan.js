@@ -4,6 +4,7 @@ const wxInteractive = require("../../util/wx_interactive");
 const pageUrl = require("../../util/page_url");
 const guanguanPreview = require("../../util/mock_guanguan");
 const listFill = require("../../util/list_fill");
+const listRefresh = require("../../util/list_refresh");
 const navBar = require("../../util/nav_bar");
 const wxLogin = require("../../util/wx_login");
 
@@ -269,6 +270,11 @@ Page({
   },
 
   onShow: function () {
+    if (!listRefresh.takeHomeListReload(this._hasLoadedList)) {
+      console.log('首页保留列表位置')
+      return
+    }
+    this._hasLoadedList = true
     this.loadList()
   },
 

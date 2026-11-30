@@ -4,6 +4,7 @@ const request = require("../../util/request");
 const pageUrl = require("../../util/page_url")
 const phoneGate = require("../../util/phone_gate")
 const mapNav = require("../../util/map_nav")
+const listRefresh = require("../../util/list_refresh")
 
 let app = getApp();
 
@@ -61,6 +62,18 @@ Page({
     return ((opposite && opposite.rows) || []).length > 0
   },
 
+  /** 只记第一次进入时的 progress，被动刷新不改入口快照。 */
+  _rememberEntryProgress: function (data) {
+    if (this.data.viewer || this._entryProgressKey != null) return
+    this._entryProgressKey = listRefresh.progressKey(data)
+  },
+
+  /** 底部按钮写回后对比入口；有净变化才让首页刷新。 */
+  _noteOperateApplied: function (data) {
+    if (this.data.viewer) return
+    listRefresh.syncHomeListDirty(this._entryProgressKey, data)
+  },
+
   /** 将服务端返回的页面数据写入，注入按钮 styleKey 以支持 WXSS 样式绑定 */
   _applyPageData: function (data) {
     const enriched = Object.assign({}, data);
@@ -80,6 +93,7 @@ Page({
     }
     console.log('详情页', enriched.progressStatus, enriched.viewer, enriched.showOpposite, !!(enriched.share && enriched.share.enabled))
     this.setData(enriched);
+    this._rememberEntryProgress(enriched)
   },
 
   onPlaceImgError: function () {
@@ -142,7 +156,7 @@ Page({
         data: { guanId, value: btn.value },
         success(res) {
           if (request.requestIsSuccess(res)) {
-            that._reloadInfo()
+            that._reloadInfo({ afterOperate: true })
           } else {
             wx.showModal({ title: res.data.errMsg || '操作失败', showCancel: false, confirmText: '确认' })
           }
@@ -161,6 +175,7 @@ Page({
         success(res) {
           if (request.requestIsSuccess(res) || request.requestFinishBiggerThanCode(res, enumerate.GUAN_SUCCESS_WITH_NOTI_MIN_CODE)) {
             that._applyPageData(res.data.data)
+            that._noteOperateApplied(res.data.data)
             wx.showModal({ title: res.data.errMsg || '操作成功', showCancel: false, confirmText: '确认' })
           } else if (request.requestFinishWithCode(res, enumerate.PHONE_REQUIRED_CODE)) {
             phoneGate.markUnbound(that)
@@ -183,8 +198,9 @@ Page({
     })
   },
 
-  _reloadInfo: function () {
+  _reloadInfo: function (options) {
     const that = this
+    const afterOperate = !!(options && options.afterOperate)
     const data = { guanId: that.data.guanId }
     if (that.data.viewer) {
       data.viewer = Number(pageUrl.MEET_VIEWER_FLAG)
@@ -196,6 +212,7 @@ Page({
       success(res) {
         if (request.requestIsSuccess(res)) {
           that._applyPageData(res.data.data)
+          if (afterOperate) that._noteOperateApplied(res.data.data)
         }
       }
     })
