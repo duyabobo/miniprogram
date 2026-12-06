@@ -30,7 +30,7 @@
     </view>
   </view>
 
-  <phone-gate wx:if="{{phoneGate}}" copy="{{copy}}" bind:done="onPhoneBound" bind:close="closePhoneGate" />
+  <phone-gate show="{{phoneGate}}" copy="{{copy}}" bind:done="onPhoneBound" bind:close="closePhoneGate" />
 
   <view class="bottom-bar" wx:if="{{share.enabled || operate.bottomButtons.length}}">
     <view class="btn-group">

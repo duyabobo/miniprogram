@@ -1,11 +1,22 @@
 const request = require("./request");
 
+const LOGIN_AUTO_RETRY = 1
+
 let loginInFlight = false
+let loginGeneration = 0
 
 function endLogin(next) {
   loginInFlight = false
   wx.hideLoading()
   if (typeof next === 'function') next()
+}
+
+function finishFail(generation, res, onFail) {
+  if (generation !== loginGeneration) {
+    console.log('忽略过期的登录失败')
+    return
+  }
+  request.loginFailed(res, function () { endLogin(onFail) })
 }
 
 function startWxLogin(onSuccess, onFail) {
@@ -14,24 +25,55 @@ function startWxLogin(onSuccess, onFail) {
     return
   }
   loginInFlight = true
-  console.log('开始微信登录')
+  const generation = ++loginGeneration
+  runLoginAttempt(generation, 0, onSuccess, onFail)
+}
+
+function runLoginAttempt(generation, attempt, onSuccess, onFail) {
+  if (generation !== loginGeneration) {
+    return
+  }
+  console.log('开始微信登录 attempt=%s', attempt)
   wx.login({
     success(res) {
-      if (!res.code) {
-        console.log('微信没有返回 code')
-        request.loginFailed(res, function () { endLogin(onFail) })
+      if (generation !== loginGeneration) {
         return
       }
-      wx.showLoading({ title: '登录中', mask: true })
+      if (!res.code) {
+        console.log('微信没有返回 code')
+        finishFail(generation, res, onFail)
+        return
+      }
+      if (attempt === 0) {
+        wx.showLoading({ title: '登录中', mask: true })
+      }
       request.loginRequest(
         res.code,
-        function () { endLogin(onSuccess) },
-        function () { endLogin(onFail) },
+        function () {
+          if (generation !== loginGeneration) {
+            console.log('忽略过期的登录成功')
+            return
+          }
+          endLogin(onSuccess)
+        },
+        function (failRes) {
+          if (generation !== loginGeneration) {
+            console.log('忽略过期的登录失败')
+            return
+          }
+          if (attempt < LOGIN_AUTO_RETRY && request.shouldRetryLogin(failRes)) {
+            const nextGeneration = ++loginGeneration
+            console.log('登录自动重试，换新 code')
+            runLoginAttempt(nextGeneration, attempt + 1, onSuccess, onFail)
+            return
+          }
+          finishFail(generation, failRes, onFail)
+        },
       )
     },
     fail(err) {
       console.log('微信登录失败', err && err.errMsg)
-      request.loginFailed(err, function () { endLogin(onFail) })
+      finishFail(generation, err, onFail)
     },
   })
 }

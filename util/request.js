@@ -4,7 +4,8 @@ const md5 = require("./md5")
 const base64 = require("./base64")
 const {RESP_SIGN_INVALID, SUCCESS_CODE} = require("./enumerate");
 
-const LOGIN_REQUEST_TIMEOUT_MS = 20000
+// 需略大于服务端 CODE_TO_SESSION_TIMEOUT，给响应收尾留余量
+const LOGIN_REQUEST_TIMEOUT_MS = 5500
 const SIGN_FIELD_SEP = '|'
 
 function getContentFromQuery(data, sep) {
@@ -94,13 +95,29 @@ function simplePostRequest(url, data) {
 function loginFailed(res, onFail) {
   const detail = responseErrMsg(res)
   console.log('登录没有完成', detail)
-  if (typeof onFail === 'function') onFail()
+  if (typeof onFail === 'function') onFail(res)
   wx.showModal({
     title: '登录没有完成',
     content: detail || '请再试一次',
     showCancel: false,
     confirmText: '知道了',
   })
+}
+
+function shouldRetryLogin(res) {
+  if (!res) {
+    return true
+  }
+  if (typeof res.statusCode !== 'number') {
+    const detail = String(res.errMsg || '')
+    return detail.indexOf('timeout') >= 0 || detail.indexOf('fail') >= 0
+  }
+  const detail = responseErrMsg(res)
+  return (
+    detail.indexOf('已使用') >= 0
+    || detail.indexOf('无效') >= 0
+    || detail.indexOf('超时') >= 0
+  )
 }
 
 function loginRequest(code, sucJumpFunc, onFail) {
@@ -129,10 +146,12 @@ function loginRequest(code, sucJumpFunc, onFail) {
         if (typeof sucJumpFunc === 'function') sucJumpFunc()
         return
       }
-      loginFailed(res, onFail)
+      if (typeof onFail === 'function') onFail(res)
+      else loginFailed(res)
     },
     fail(res) {
-      loginFailed(res, onFail)
+      if (typeof onFail === 'function') onFail(res)
+      else loginFailed(res)
     }
   })
 }
@@ -158,7 +177,7 @@ function sendPhoneCodeRequest(phone, done) {
   })
 }
 
-function bindPhoneRequest(phone, code, done) {
+function bindPhoneRequest(phone, code, done, onFail) {
   myRequest({
     url: config.phoneUrl,
     method: 'POST',
@@ -176,7 +195,15 @@ function bindPhoneRequest(phone, code, done) {
         title: responseErrMsg(res) || '验证码不正确',
         icon: 'none',
       })
-    }
+      if (typeof onFail === 'function') onFail()
+    },
+    fail() {
+      wx.showToast({
+        title: '网络异常，请重试',
+        icon: 'none',
+      })
+      if (typeof onFail === 'function') onFail()
+    },
   })
 }
 
@@ -254,6 +281,7 @@ module.exports = {
   signedForm,
   loginRequest,
   loginFailed,
+  shouldRetryLogin,
   sendPhoneCodeRequest,
   bindPhoneRequest,
   getGuanguanRequest,

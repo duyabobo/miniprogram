@@ -5,10 +5,18 @@ const modals = []
 let loginCall = null
 let requestCall = null
 let loading = false
+const loginCalls = []
+const requestCalls = []
 
 global.wx = {
-  login(options) { loginCall = options },
-  request(options) { requestCall = options },
+  login(options) {
+    loginCall = options
+    loginCalls.push(options)
+  },
+  request(options) {
+    requestCall = options
+    requestCalls.push(options)
+  },
   getStorageSync(key) { return storage[key] || '' },
   setStorageSync(key, value) { storage[key] = value },
   showModal(options) { modals.push(options) },
@@ -18,6 +26,17 @@ global.wx = {
 }
 
 const wxLogin = require('./wx_login')
+const request = require('./request')
+
+function reset() {
+  for (const key of Object.keys(storage)) delete storage[key]
+  modals.length = 0
+  loginCalls.length = 0
+  requestCalls.length = 0
+  loginCall = null
+  requestCall = null
+  loading = false
+}
 
 function loginPayload() {
   return {
@@ -36,13 +55,14 @@ function loginPayload() {
 }
 
 function testLoginSuccess() {
+  reset()
   let done = false
   wxLogin.startWxLogin(function () { done = true })
   assert.strictEqual(loading, false)
   assert.strictEqual(loginCall.timeout, undefined)
   loginCall.success({ code: 'code-1' })
   assert.strictEqual(loading, true)
-  assert.strictEqual(requestCall.timeout, 20000)
+  assert.strictEqual(requestCall.timeout, 5500)
   assert.strictEqual(requestCall.method, 'POST')
   assert.strictEqual(requestCall.data.code, 'code-1')
   assert.strictEqual(requestCall.data.sharePassportId, '')
@@ -59,11 +79,11 @@ function testLoginSuccess() {
 }
 
 function testLoginWithoutCode() {
+  reset()
   let failed = false
-  requestCall = null
   wxLogin.startWxLogin(null, function () { failed = true })
   loginCall.success({})
-  assert.strictEqual(requestCall, null)
+  assert.strictEqual(requestCalls.length, 0)
   assert.strictEqual(failed, true)
   assert.strictEqual(loading, false)
   assert.strictEqual(modals[modals.length - 1].title, '登录没有完成')
@@ -71,12 +91,12 @@ function testLoginWithoutCode() {
 }
 
 function testWxLoginFail() {
+  reset()
   let failed = false
   let done = false
-  requestCall = null
   wxLogin.startWxLogin(function () { done = true }, function () { failed = true })
   loginCall.fail({ errMsg: 'login:fail timeout' })
-  assert.strictEqual(requestCall, null)
+  assert.strictEqual(requestCalls.length, 0)
   assert.strictEqual(failed, true)
   assert.strictEqual(done, false)
   assert.strictEqual(loading, false)
@@ -84,12 +104,17 @@ function testWxLoginFail() {
 }
 
 function testLoginRequestFail() {
+  reset()
   let failed = false
   let done = false
   wxLogin.startWxLogin(function () { done = true }, function () { failed = true })
   loginCall.success({ code: 'code-3' })
   assert.strictEqual(loading, true)
+  // 第一次网络失败会自动换新 code 重试
   requestCall.fail({ errMsg: 'request:fail timeout' })
+  assert.strictEqual(loginCalls.length, 2)
+  loginCalls[1].success({ code: 'code-3b' })
+  requestCalls[1].fail({ errMsg: 'request:fail timeout' })
   assert.strictEqual(done, false)
   assert.strictEqual(failed, true)
   assert.strictEqual(loading, false)
@@ -97,6 +122,7 @@ function testLoginRequestFail() {
 }
 
 function testLoginRejected() {
+  reset()
   let failed = false
   let done = false
   storage.hasLogin = false
@@ -111,16 +137,16 @@ function testLoginRejected() {
 }
 
 function testMissingCallback() {
+  reset()
   wxLogin.startWxLogin()
   loginCall.fail({ errMsg: 'login:fail' })
   assert.strictEqual(loading, false)
 }
 
 function testIgnoresSecondStartWhileInFlight() {
+  reset()
   let firstDone = false
   let secondCalled = false
-  loginCall = null
-  requestCall = null
   wxLogin.startWxLogin(function () { firstDone = true })
   const firstLogin = loginCall
   wxLogin.startWxLogin(function () { secondCalled = true })
@@ -138,6 +164,65 @@ function testIgnoresSecondStartWhileInFlight() {
   assert.strictEqual(loading, false)
 }
 
+function testRetriesWithFreshCodeOnCodeUsed() {
+  reset()
+  let done = false
+  let failed = false
+  wxLogin.startWxLogin(function () { done = true }, function () { failed = true })
+  loginCalls[0].success({ code: 'code-old' })
+  requestCalls[0].success({
+    statusCode: 200,
+    data: { code: 1002, errMsg: '登录凭证已使用，请重试' },
+  })
+  assert.strictEqual(modals.length, 0)
+  assert.strictEqual(loginCalls.length, 2)
+  loginCalls[1].success({ code: 'code-new' })
+  requestCalls[1].success(loginPayload())
+  assert.strictEqual(done, true)
+  assert.strictEqual(failed, false)
+  assert.strictEqual(storage.accessToken, 'token')
+}
+
+function testIgnoresStaleSuccessAfterRetryStarted() {
+  reset()
+  let doneCount = 0
+  wxLogin.startWxLogin(function () { doneCount += 1 })
+  loginCalls[0].success({ code: 'code-old' })
+  const firstRequest = requestCalls[0]
+  firstRequest.fail({ errMsg: 'request:fail timeout' })
+  assert.strictEqual(loginCalls.length, 2)
+  loginCalls[1].success({ code: 'code-new' })
+  firstRequest.success(loginPayload())
+  assert.strictEqual(doneCount, 0)
+  requestCalls[1].success(loginPayload())
+  assert.strictEqual(doneCount, 1)
+}
+
+function testShouldRetryLogin() {
+  assert.strictEqual(request.shouldRetryLogin({ errMsg: 'request:fail timeout' }), true)
+  assert.strictEqual(
+    request.shouldRetryLogin({
+      statusCode: 200,
+      data: { code: 1002, errMsg: '登录凭证已使用，请重试' },
+    }),
+    true,
+  )
+  assert.strictEqual(
+    request.shouldRetryLogin({
+      statusCode: 200,
+      data: { code: 1002, errMsg: '微信登录超时，请重试' },
+    }),
+    true,
+  )
+  assert.strictEqual(
+    request.shouldRetryLogin({
+      statusCode: 200,
+      data: { code: 1002, errMsg: '当前账号暂不可登录' },
+    }),
+    false,
+  )
+}
+
 testLoginSuccess()
 testLoginWithoutCode()
 testWxLoginFail()
@@ -145,4 +230,7 @@ testLoginRequestFail()
 testLoginRejected()
 testMissingCallback()
 testIgnoresSecondStartWhileInFlight()
+testRetriesWithFreshCodeOnCodeUsed()
+testIgnoresStaleSuccessAfterRetryStarted()
+testShouldRetryLogin()
 console.log('wx_login tests ok')

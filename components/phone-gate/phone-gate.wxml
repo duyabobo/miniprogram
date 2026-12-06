@@ -1,28 +1,58 @@
-<view class="phone-gate">
+<view wx:if="{{show}}" class="phone-gate">
+  <view class="phone-gate__mask" bindtap="onMaskTap"></view>
   <view class="phone-gate__card">
     <text class="phone-gate__title">{{copy.phoneGateTitle}}</text>
-    <input
-      class="phone-gate__input"
-      type="number"
-      maxlength="{{copy.phoneDigitCount}}"
-      placeholder="{{copy.phonePlaceholder}}"
-      value="{{phoneInput}}"
-      bindinput="onPhoneInput"
-    />
-    <view class="phone-gate__code-row">
+
+    <view class="phone-gate__phone-row">
       <input
-        class="phone-gate__input"
+        class="phone-gate__phone-input"
+        type="number"
+        maxlength="{{copy.phoneDigitCount}}"
+        placeholder="{{copy.phonePlaceholder}}"
+        value="{{phoneInput}}"
+        adjust-position="{{false}}"
+        bindinput="onPhoneInput"
+        bindfocus="onPhoneFocus"
+        bindblur="onPhoneBlur"
+        bindkeyboardheightchange="onInputKeyboardHeight"
+      />
+      <view
+        class="phone-gate__send {{canSendCode ? '' : 'phone-gate__send--disabled'}}"
+        bindtap="sendPhoneCode"
+      >{{codeWait > 0 ? codeWait + 's' : copy.sendCodeButton}}</view>
+    </view>
+
+    <view
+      class="phone-gate__code-wrap {{codeUnlocked ? '' : 'phone-gate__code-wrap--locked'}}"
+      bindtap="_focusCode"
+    >
+      <view class="phone-gate__code-cells">
+        <view
+          class="phone-gate__code-cell {{index === cursorIndex ? 'phone-gate__code-cell--active' : ''}}"
+          wx:for="{{codeCells}}"
+          wx:key="index"
+        >
+          <text wx:if="{{item}}" class="phone-gate__code-digit">{{item}}</text>
+          <view
+            wx:elif="{{index === cursorIndex}}"
+            class="phone-gate__code-caret"
+          ></view>
+        </view>
+      </view>
+      <input
+        class="phone-gate__code-input"
         type="number"
         maxlength="{{copy.codeLength}}"
-        placeholder="{{copy.codePlaceholder}}"
         value="{{codeInput}}"
+        disabled="{{!codeUnlocked}}"
+        focus="{{codeFocus}}"
+        adjust-position="{{false}}"
+        hold-keyboard="{{true}}"
         bindinput="onCodeInput"
+        bindblur="onCodeBlur"
+        bindkeyboardheightchange="onInputKeyboardHeight"
       />
-      <button class="phone-gate__send" bindtap="sendPhoneCode">
-        {{codeWait > 0 ? codeWait : copy.sendCodeButton}}
-      </button>
     </view>
-    <button class="phone-gate__submit" bindtap="submitPhoneBind">{{copy.phoneGateButton}}</button>
-    <button class="phone-gate__later" bindtap="close">{{copy.phoneGateLater}}</button>
+    <view class="phone-gate__keyboard-space" style="height: {{keyboardLift}}px;"></view>
   </view>
 </view>

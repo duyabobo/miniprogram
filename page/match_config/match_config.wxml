@@ -42,7 +42,7 @@
     <text class="privacy-link" bindtap="openPrivacy">{{copy.privacyEntry}}</text>
   </view>
 
-  <phone-gate wx:if="{{phoneGate}}" copy="{{copy}}" bind:done="onPhoneBound" bind:close="closePhoneGate" />
+  <phone-gate show="{{phoneGate}}" copy="{{copy}}" bind:done="onPhoneBound" bind:close="closePhoneGate" />
 
   <view class="privacy-mask" wx:if="{{showPrivacy}}" bindtap="closePrivacy">
     <view class="privacy-sheet" catchtap="holdSheet">

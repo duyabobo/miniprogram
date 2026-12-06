@@ -180,13 +180,16 @@ Page({
     this._openGuan(guanId, progressDesc)
   }),
 
-  /** 底部入口。未登录先登录，成功后再进入语音页。 */
+  /** 底部入口。未登录先登录，成功后再进入语音页；回首页时重拉列表。 */
   goToMatchConfig: tapDebounce.wrap(function () {
     const open = function () {
       wx.navigateTo({ url: config.MATCH_CONFIG_PAGE })
     }
     if (!wx.getStorageSync('hasLogin')) {
-      this.guideLogin(open)
+      this.guideLogin(function () {
+        listRefresh.markHomeListReload()
+        open()
+      })
       return
     }
     open()

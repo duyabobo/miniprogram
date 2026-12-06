@@ -10,6 +10,10 @@ listRefresh.resetHomeListDirty()
 assert.strictEqual(listRefresh.takeHomeListReload(false), true)
 assert.strictEqual(listRefresh.takeHomeListReload(true), false)
 
+listRefresh.markHomeListReload()
+assert.strictEqual(listRefresh.takeHomeListReload(true), true)
+assert.strictEqual(listRefresh.takeHomeListReload(true), false)
+
 const entry = listRefresh.progressKey({ progressStatus: 0 })
 assert.strictEqual(listRefresh.syncHomeListDirty(entry, { progressStatus: 1 }), true)
 assert.strictEqual(listRefresh.takeHomeListReload(true), true)
