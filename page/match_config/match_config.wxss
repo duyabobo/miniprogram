@@ -128,12 +128,35 @@ page {
   height: 52rpx;
 }
 
-.privacy-link {
+.privacy-links {
   margin-top: 20rpx;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 48rpx;
+}
+
+.privacy-link {
   font-size: 22rpx;
   line-height: 1.6;
   color: #2a96d8;
   text-decoration: underline;
+}
+
+.privacy-link--btn {
+  margin: 0;
+  padding: 0;
+  width: auto;
+  height: auto;
+  min-height: 0;
+  font-weight: 400;
+  background: transparent;
+  border-radius: 0;
+}
+
+.privacy-link--btn::after {
+  border: none;
 }
 
 .privacy-mask {

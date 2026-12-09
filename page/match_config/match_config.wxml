@@ -39,7 +39,14 @@
     >
       <image class="mic-icon" src="../../resources/icons/mic.svg" mode="aspectFit" />
     </view>
-    <text class="privacy-link" bindtap="openPrivacy">{{copy.privacyEntry}}</text>
+    <view class="privacy-links">
+      <text class="privacy-link" bindtap="openPrivacy">{{copy.privacyEntry}}</text>
+      <button
+        class="privacy-link privacy-link--btn"
+        open-type="contact"
+        session-from="match_config"
+      >{{copy.helpEntry}}</button>
+    </view>
   </view>
 
   <phone-gate show="{{phoneGate}}" copy="{{copy}}" bind:done="onPhoneBound" bind:close="closePhoneGate" />
